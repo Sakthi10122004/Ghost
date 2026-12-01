@@ -224,3 +224,23 @@ VOLUME $GHOST_CONTENT
 # Setting ENTRYPOINT clears the CMD inherited from core, so restate it.
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "index.js"]
+
+# ---- Custom (fork): drop-in replacement for the official ghost:6 image ----
+# selfhost + content at /var/lib/ghost/content (the ghost:6 path), so existing compose files,
+# k3s manifests, helm charts and PVCs keep working when switching image. Runs as uid 1000.
+# Built and pushed to Docker Hub by .github/workflows/custom-docker.yml.
+FROM selfhost AS custom
+
+ENV GHOST_CONTENT=/var/lib/ghost/content
+# Overrides paths.contentPath from the baked config.production.json
+ENV paths__contentPath=/var/lib/ghost/content
+
+RUN mkdir -p /var/lib/ghost/content && \
+    chmod 1777 /var/lib/ghost/content
+
+COPY --chmod=755 docker/custom/docker-entrypoint.sh /usr/local/bin/custom-entrypoint.sh
+
+VOLUME /var/lib/ghost/content
+
+ENTRYPOINT ["custom-entrypoint.sh"]
+CMD ["node", "index.js"]

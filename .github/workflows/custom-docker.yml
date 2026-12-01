@@ -106,7 +106,7 @@ jobs:
         with:
           context: .
           file: Dockerfile.production
-          target: selfhost
+          target: custom
           platforms: linux/amd64
           build-args: |
             GHOST_BUILD_VERSION=${{ env.GHOST_BUILD_VERSION }}
@@ -130,7 +130,7 @@ jobs:
           done
 
           docker run -d --name ghost --network smoke -p 2368:2368 \
-            -v ghost-content:/home/ghost/content \
+            -v ghost-content:/var/lib/ghost/content \
             -e url=http://127.0.0.1:2368 \
             -e database__client=mysql \
             -e database__connection__host=mysql \
@@ -171,7 +171,7 @@ jobs:
         with:
           context: .
           file: Dockerfile.production
-          target: selfhost
+          target: custom
           platforms: linux/amd64
           build-args: |
             GHOST_BUILD_VERSION=${{ env.GHOST_BUILD_VERSION }}
