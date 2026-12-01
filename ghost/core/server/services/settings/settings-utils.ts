@@ -10,7 +10,7 @@ const obfuscatedSetting = '••••••••';
  * @description // The function used to decide whether a setting is write-only
  */
 function isSecretSetting(setting: { key: string }): boolean {
-  return /secret|api_key/.test(setting.key);
+  return /secret|api_key|mail_smtp_pass/.test(setting.key);
 }
 
 /**

@@ -42,6 +42,8 @@ import {
 import { canAccessSettingsRoute, SettingsRoute, settingsRouteChildren } from './settings/api';
 import { lazyTagDetailScreen, lazyTagsScreen } from './tags/api';
 import { lazyViewSiteScreen } from './view-site/api';
+
+const lazyFormsScreen = () => import('./forms/forms');
 import {
   canManageAutomations,
   canManageMembers,
@@ -114,6 +116,10 @@ const appRoutes: RouteObject[] = [
       requiresAccess: canManageAutomations,
     } satisfies AdminRouteHandle & AccessRouteHandle,
     lazy: lazyComponent(lazyAutomationEditorScreen),
+  },
+  {
+    path: '/forms',
+    lazy: lazyComponent(lazyFormsScreen),
   },
   {
     // Covers both edit (`:tagSlug`) and create (the sentinel `new`), so a tag

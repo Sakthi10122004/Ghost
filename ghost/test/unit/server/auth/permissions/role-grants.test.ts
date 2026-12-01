@@ -216,6 +216,11 @@ const GRANTS: [string, string, string[]][] = [
   ['edit', 'snippet', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
   ['add', 'snippet', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
   ['destroy', 'snippet', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
+  ['browse', 'form', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
+  ['read', 'form', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
+  ['edit', 'form', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
+  ['add', 'form', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
+  ['destroy', 'form', ['Administrator', 'Editor', 'Admin Integration', 'Super Editor']],
   ['browse', 'label', ['Administrator', 'Editor', 'Author', 'Admin Integration', 'Super Editor']],
   ['read', 'label', ['Administrator', 'Editor', 'Author', 'Admin Integration', 'Super Editor']],
   ['edit', 'label', ['Administrator', 'Admin Integration', 'Super Editor']],
@@ -332,9 +337,9 @@ const holders = (actionType: string, objectType: string) =>
 
 describe('Permissions', function () {
   describe('role grants', function () {
-    it('defines 154 permissions', function () {
+    it('defines 159 permissions', function () {
       // If you have to change this number, add the relevant rows to GRANTS.
-      assert.equal(allPermissionKeys.length, 154);
+      assert.equal(allPermissionKeys.length, 159);
     });
 
     it('lists every permission exactly once in GRANTS', function () {

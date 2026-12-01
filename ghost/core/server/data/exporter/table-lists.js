@@ -88,6 +88,7 @@ const BACKUP_TABLES = [
   'stripe_checkout_config',
   'tier_requirements',
   'tier_requirement_tiers',
+  'form_submissions',
 ];
 
 // NOTE: exposing only tables which are going to be included in a "default" export file
@@ -115,6 +116,7 @@ const TABLES_ALLOWLIST = [
   'offer_redemptions',
   'snippets',
   'segments',
+  'forms',
 ];
 
 // NOTE: these are non-core settings keys which should never end up in the export file
@@ -128,6 +130,13 @@ const SETTING_KEYS_BLOCKLIST = [
   'stripe_billing_portal_configuration_id',
   'email_verification_required',
   'indexnow_api_key',
+  // Transactional mail transport configured in Admin: per-instance, and holds SMTP credentials.
+  'mail_transport',
+  'mail_smtp_host',
+  'mail_smtp_port',
+  'mail_smtp_user',
+  'mail_smtp_pass',
+  'mail_smtp_secure',
 ];
 
 module.exports = {

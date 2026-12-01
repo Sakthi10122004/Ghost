@@ -181,6 +181,14 @@
       "count": 1
     }
   },
+  "src/forms/form-builder-modal.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
   "src/global-search/global-search-provider.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1

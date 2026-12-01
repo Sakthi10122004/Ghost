@@ -397,6 +397,7 @@ async function initServices({ ghostServer, config, prometheusClient, jobsService
   const memberWelcomeEmails = require('./server/services/member-welcome-emails').default;
   const editorPresence = require('./server/services/editor-presence').default;
   const segments = require('./server/services/segments').default;
+  const forms = require('./server/services/forms').default;
   const domainEvents = require('@tryghost/domain-events');
   const { automationsService } = require('./server/services/automations');
   const automationsApi = require('./server/services/automations/automations-api');
@@ -480,6 +481,7 @@ async function initServices({ ghostServer, config, prometheusClient, jobsService
     editorPresence.init(),
     machinePaymentsService.init(),
     segments.init(),
+    forms.init(),
   ]);
   if (ghostServer) {
     // Each releases what its start acquired; the next boot in this process starts it again.

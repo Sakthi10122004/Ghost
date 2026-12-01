@@ -114,15 +114,75 @@ function createMailError({ message, err, ignoreDefaultMessage } = { message: '' 
   });
 }
 
+function getEffectiveMailConfig() {
+  const validDbTransports = ['smtp', 'mailgun'];
+  const dbTransport = settingsCache.get('mail_transport');
+  if (
+    dbTransport &&
+    typeof dbTransport === 'string' &&
+    validDbTransports.includes(dbTransport.toLowerCase())
+  ) {
+    const transport = dbTransport.toLowerCase();
+    let options = {};
+    if (transport === 'smtp') {
+      const host = settingsCache.get('mail_smtp_host');
+      if (host) {
+        options = {
+          host: host,
+          port: parseInt(settingsCache.get('mail_smtp_port'), 10) || 587,
+          secure:
+            settingsCache.get('mail_smtp_secure') === true ||
+            settingsCache.get('mail_smtp_secure') === 'true',
+          auth: {
+            user: settingsCache.get('mail_smtp_user'),
+            pass: settingsCache.get('mail_smtp_pass'),
+          },
+        };
+        return {
+          transport,
+          options,
+        };
+      }
+    } else if (transport === 'mailgun') {
+      const bulkEmailMailgun = config.get('bulkEmail')?.mailgun;
+      const domain = settingsCache.get('mailgun_domain') || bulkEmailMailgun?.domain;
+      const apiKey = settingsCache.get('mailgun_api_key') || bulkEmailMailgun?.apiKey;
+      const baseUrl = settingsCache.get('mailgun_base_url') || bulkEmailMailgun?.baseUrl;
+      if (domain && apiKey) {
+        options = {
+          auth: {
+            api_key: apiKey,
+            domain: domain,
+          },
+        };
+        if (baseUrl && typeof baseUrl === 'string' && baseUrl.includes('eu')) {
+          options.host = 'api.eu.mailgun.net';
+        }
+        return {
+          transport,
+          options,
+        };
+      }
+    }
+  }
+
+  let transport = (config.get('mail') && config.get('mail').transport) || 'direct';
+  transport = transport.toLowerCase();
+  const options = (config.get('mail') && _.clone(config.get('mail').options)) || {};
+  return {
+    transport,
+    options,
+  };
+}
+
 module.exports = class GhostMailer {
   constructor() {
+    this.refreshTransport();
+  }
+
+  refreshTransport() {
     const nodemailer = require('@tryghost/nodemailer');
-
-    let transport = (config.get('mail') && config.get('mail').transport) || 'direct';
-    transport = transport.toLowerCase();
-
-    // nodemailer mutates the options passed to createTransport
-    const options = (config.get('mail') && _.clone(config.get('mail').options)) || {};
+    const { transport, options } = getEffectiveMailConfig();
 
     if (
       transport === 'smtp' &&
@@ -132,12 +192,24 @@ module.exports = class GhostMailer {
       options.connectionTimeout = DEFAULT_SMTP_CONNECTION_TIMEOUT_MS;
     }
 
-    this.state = {
-      usingDirect: transport === 'direct',
-      usingMailgun: transport === 'mailgun',
-      usingSmtp: transport === 'smtp',
+    // Rebuild the transport only when the effective config changes (admin mail settings or config file).
+    const configKey = JSON.stringify({ transport, options });
+
+    if (this.currentConfigKey !== configKey || !this.transport) {
+      this.currentConfigKey = configKey;
+      this.state = {
+        usingDirect: transport === 'direct',
+        usingMailgun: transport === 'mailgun',
+        usingSmtp: transport === 'smtp',
+      };
+      // nodemailer mutates the options passed to createTransport
+      this.transport = nodemailer(transport, options);
+    }
+
+    return {
+      transport: this.transport,
+      state: this.state,
     };
-    this.transport = nodemailer(transport, options);
   }
 
   /**
@@ -166,8 +238,10 @@ module.exports = class GhostMailer {
       });
     }
 
+    const { transport, state } = this.refreshTransport();
+
     const messageToSend = createMessage(message);
-    if (this.state.usingMailgun) {
+    if (state.usingMailgun) {
       const tags = this.getTags(message.tags);
       if (tags.length > 0) {
         messageToSend['o:tag'] = tags;
@@ -192,21 +266,21 @@ module.exports = class GhostMailer {
       }
     }
 
-    const response = await this.sendMail(messageToSend);
+    const response = await this.sendMail(messageToSend, transport, state);
 
-    if (this.state.usingDirect) {
+    if (state.usingDirect) {
       return this.handleDirectTransportResponse(response);
     }
 
     return response;
   }
 
-  async sendMail(message) {
+  async sendMail(message, transportInstance = this.transport, transportState = this.state) {
     const startTime = Date.now();
     let deadline;
     try {
-      const sending = this.transport.sendMail(message);
-      const response = this.state.usingSmtp
+      const sending = transportInstance.sendMail(message);
+      const response = transportState.usingSmtp
         ? await Promise.race([
             sending,
             new Promise((resolve, reject) => {
@@ -217,7 +291,7 @@ module.exports = class GhostMailer {
             }),
           ])
         : await sending;
-      if (this.state.usingMailgun) {
+      if (transportState.usingMailgun) {
         metrics.metric('mailgun-send-transactional-mail', {
           value: Date.now() - startTime,
           statusCode: 200,
@@ -226,7 +300,7 @@ module.exports = class GhostMailer {
 
       return response;
     } catch (err) {
-      if (this.state.usingMailgun) {
+      if (transportState.usingMailgun) {
         metrics.metric('mailgun-send-transactional-mail', {
           value: Date.now() - startTime,
           statusCode: err.status,

@@ -187,7 +187,6 @@ module.exports = {
   get previews() {
     return apiFramework.pipeline(require('./previews'), localUtils);
   },
-
   get emailPost() {
     return apiFramework.pipeline(require('./email-post'), localUtils);
   },
@@ -230,6 +229,10 @@ module.exports = {
 
   get snippets() {
     return apiFramework.pipeline(require('./snippets'), localUtils);
+  },
+
+  get forms() {
+    return apiFramework.pipeline(require('./forms'), localUtils);
   },
 
   get stats() {
@@ -382,5 +385,9 @@ module.exports = {
 
   get searchIndexPublic() {
     return apiFramework.pipeline(require('./search-index-public'), localUtils, 'content');
+  },
+
+  get formsPublic() {
+    return apiFramework.pipeline(require('./forms-public'), localUtils, 'content');
   },
 };

@@ -13,13 +13,13 @@
  * @implements {IRoutingService}
  */
 module.exports = class RoutingService {
-  /** @typedef {URL} */
+  /** @type {URL} */
   #siteUrl;
 
-  /** @typedef {IResourceService} */
+  /** @type {IResourceService} */
   #resourceService;
 
-  /** @typedef {import('got')} */
+  /** @type {import('got')} */
   #externalRequest;
 
   /** @type {import('@tryghost/logging').GhostLogger} */

@@ -74,6 +74,7 @@ describe('Exporter', function () {
         'offer_redemptions',
         'snippets',
         'segments',
+        'forms',
       ]);
       const actualTables = new Set(knexMock.getCalls().map((call) => call.args[0]));
       assert.deepEqual(actualTables, expectedTables);
@@ -119,6 +120,7 @@ describe('Exporter', function () {
         'offer_redemptions',
         'snippets',
         'segments',
+        'forms',
         ...include,
       ]);
       const actualTables = new Set(knexMock.getCalls().map((call) => call.args[0]));

@@ -93,6 +93,24 @@ function MembersNavItemContent({
   );
 }
 
+function FormsNavItemContent({ isActive }: { isActive: boolean }) {
+  return (
+    <>
+      <NavMenuItem.Link isActive={isActive} to="forms" activeOnSubpath>
+        <LucideIcon.FormInput />
+        <NavMenuItem.Label>Forms</NavMenuItem.Label>
+      </NavMenuItem.Link>
+      <a
+        aria-label="Create new form"
+        className="absolute top-0 right-0 flex size-8 items-center justify-center rounded-full p-0 text-gray-700 ring-sidebar-ring outline-hidden transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 dark:text-gray-800 dark:hover:text-white"
+        href="#/forms?new=true"
+      >
+        <LucideIcon.Plus className="mt-px stroke-[1.5px]!" size={20} />
+      </a>
+    </>
+  );
+}
+
 function NavContent({ ...props }: React.ComponentProps<typeof SidebarGroup>) {
   const { data: currentUser } = useCurrentUser();
   const { data: settingsData } = useBrowseSettings();
@@ -127,6 +145,7 @@ function NavContent({ ...props }: React.ComponentProps<typeof SidebarGroup>) {
     : isMemberActivityActive;
   const postsRoute = postNavigation.mainUrl;
   const postsNavActive = postNavigation.isMainActive || (!postsExpanded && hasActivePostChild);
+  const isFormsRouteActive = useIsActiveLink({ path: 'forms', activeOnSubpath: true });
   const hasAudienceItems = Boolean(showMembers) || Boolean(showAutomations && automationsEnabled);
 
   const contentItems = (
@@ -160,6 +179,10 @@ function NavContent({ ...props }: React.ComponentProps<typeof SidebarGroup>) {
           </NavMenuItem.Link>
         </NavMenuItem>
       )}
+
+      <NavMenuItem>
+        <FormsNavItemContent isActive={isFormsRouteActive} />
+      </NavMenuItem>
     </>
   );
 

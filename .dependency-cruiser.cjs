@@ -160,6 +160,7 @@ const specialistDependencies = [
     owners: [
       service('members/import-export/csv/'),
       service('content-import/csv/'),
+      service('forms/csv/'),
       core('server/api/endpoints/utils/serializers/output/posts-csv-transform.ts'),
       core('server/data/importer/importers/data/revue-subscriber-importer.js'),
       core('server/data/importer/importers/importer-revue.js'),
