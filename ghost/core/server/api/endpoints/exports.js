@@ -2,6 +2,7 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs-extra');
 const errors = require('@tryghost/errors');
+const config = require('../../../shared/config');
 const logging = require('@tryghost/logging');
 const security = require('@tryghost/security');
 const exporter = require('../../data/exporter');
@@ -107,6 +108,8 @@ function createSiteExporter() {
     zipTheme: zipThemeToTempFile,
     exportRoutesYaml: () => routeSettings.api.download(),
     exportRedirectsYaml: async () => serializeToYaml(await customRedirects.api.getAll()),
+    listMediaDirs: () =>
+      ['images', 'media', 'files'].map((name) => ({ dir: config.getContentPath(name), name })),
   });
 }
 

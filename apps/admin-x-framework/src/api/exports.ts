@@ -1,7 +1,13 @@
 import { blobDownloadFromEndpoint, type BlobDownloadOptions } from '../utils/helpers';
 import { createMutation } from '../utils/api/hooks';
 
-export type SiteExportComponent = 'content' | 'members' | 'analytics' | 'themes' | 'routes';
+export type SiteExportComponent =
+  | 'content'
+  | 'members'
+  | 'analytics'
+  | 'themes'
+  | 'routes'
+  | 'media';
 
 /**
  * Downloads the sync site export zip. Fetch-based rather than a plain

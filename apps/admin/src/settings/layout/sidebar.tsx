@@ -641,6 +641,13 @@ const Sidebar: React.FC = () => {
             onClick={handleSectionClick}
           />
           <NavItem
+            icon={<LucideIcon.Send />}
+            keywords={advancedSearchKeywords.mailTransport}
+            navid="mail-transport"
+            title="Mail transport"
+            onClick={handleSectionClick}
+          />
+          <NavItem
             icon={<LucideIcon.Download />}
             keywords={advancedSearchKeywords.migrationtools}
             navid="migration"

@@ -38,7 +38,6 @@ const REQUIRED_MAIL_KEYS = [
 ];
 
 const TRANSPORT_OPTIONS = [
-  { label: 'Direct (Configuration file)', value: 'default' },
   { label: 'SMTP', value: 'smtp' },
   { label: 'Mailgun', value: 'mailgun' },
 ];
@@ -89,7 +88,8 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
     string | null,
   ];
 
-  const currentTransport = (mailTransport as string) || 'default';
+  // 'default' (older value) is treated as SMTP; with no host set, Ghost falls back to the config file
+  const currentTransport = mailTransport === 'mailgun' ? 'mailgun' : 'smtp';
   const isSecure = smtpSecure === true || smtpSecure === 'true';
   const isMailgunConfigured = Boolean(
     (mailgunDomain && mailgunApiKey) || config?.mailgunIsConfigured,
@@ -125,15 +125,6 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
   };
 
   const getStatusDisplay = () => {
-    if (currentTransport === 'default') {
-      return (
-        <Inline align="center" gap="sm">
-          <LucideIcon.Check className="size-4 text-state-success" />
-          <span>Direct (using server configuration file)</span>
-        </Inline>
-      );
-    }
-
     if (currentTransport === 'mailgun') {
       if (isMailgunConfigured) {
         return (
@@ -167,7 +158,7 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
     return (
       <Inline align="center" gap="sm">
         <LucideIcon.AlertTriangle className="size-4 text-amber-500" />
-        <span>SMTP (configuration needed)</span>
+        <span>SMTP not set up (using the server configuration file)</span>
       </Inline>
     );
   };
@@ -205,26 +196,9 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
           </Select>
           <FieldDescription>
             Select whether transactional emails (staff invites, password resets, member signup
-            links) are sent via Direct (server config), SMTP, or Mailgun.
+            links) are sent via SMTP or Mailgun.
           </FieldDescription>
         </Field>
-
-        {currentTransport === 'default' && (
-          <div className="rounded-lg border border-border/60 bg-surface-elevated/50 p-4">
-            <Inline align="center" gap="sm">
-              <LucideIcon.CheckCircle2 className="size-5 shrink-0 text-state-success" />
-              <Stack gap="xs">
-                <span className="text-sm font-medium text-foreground">
-                  Using server configuration
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  Transactional emails are delivered using the transport defined in your
-                  config.production.json file or environment variables.
-                </span>
-              </Stack>
-            </Inline>
-          </div>
-        )}
 
         {currentTransport === 'smtp' && (
           <>

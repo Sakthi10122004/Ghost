@@ -8,6 +8,7 @@ const validator = require('@tryghost/validator');
 const urlUtils = require('../../shared/url-utils').default;
 const { WRITABLE_KEYS_ALLOWLIST } = require('../../shared/labs');
 const { getOrGenerateSiteUuid } = require('../services/settings/settings-utils');
+const { ENCRYPTED_SETTING_KEYS, encryptValue, decryptValue } = require('../lib/setting-encryption');
 
 const messages = {
   valueCannotBeBlank: 'Value in [settings.key] cannot be blank.',
@@ -220,6 +221,11 @@ const Settings = ghostBookshelf.Model.extend(
     },
 
     formatOnWrite(attrs) {
+      // Secret values are stored encrypted; the model and settings cache keep plaintext
+      if (attrs.value && ENCRYPTED_SETTING_KEYS.includes(attrs.key)) {
+        attrs.value = encryptValue(attrs.value);
+      }
+
       if (attrs.value && imageSettingKeys.includes(attrs.key)) {
         attrs.value = urlUtils.toTransformReady(attrs.value);
       }
@@ -236,6 +242,10 @@ const Settings = ghostBookshelf.Model.extend(
 
     parse() {
       const attrs = ghostBookshelf.Model.prototype.parse.apply(this, arguments);
+
+      if (attrs.value && ENCRYPTED_SETTING_KEYS.includes(attrs.key)) {
+        attrs.value = decryptValue(attrs.value);
+      }
 
       // transform "0" to false for boolean type
       const settingType = attrs.type;

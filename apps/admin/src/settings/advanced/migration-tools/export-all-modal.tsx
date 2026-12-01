@@ -8,15 +8,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Link,
   LoadingIndicator,
 } from '@tryghost/shade/components';
 import { LucideIcon } from '@tryghost/shade/utils';
-import {
-  downloadSiteExport,
-  useRequestExport,
-  type SiteExportComponent,
-} from '@tryghost/admin-x-framework/api/exports';
+import { downloadSiteExport, useRequestExport } from '@tryghost/admin-x-framework/api/exports';
 import { useHandleError } from '@tryghost/admin-x-framework/hooks';
 
 export type ExportMode = 'sync' | 'async';
@@ -64,11 +59,9 @@ const EXPORT_COMPONENTS: ExportComponent[] = [
   },
   {
     key: 'media',
-    label: 'Media files',
-    description:
-      'All images, video and audio files. Exports with media are prepared in the background and emailed to you as a download link.',
-    defaultChecked: false,
-    asyncOnly: true,
+    label: 'Images, media & files',
+    description: 'All uploaded images, video, audio and files (can make the zip large)',
+    defaultChecked: true,
   },
 ];
 
@@ -132,8 +125,8 @@ const ExportAllModal: React.FC<{
     }
 
     const components = visibleComponents
-      .filter((component) => selected[component.key] && component.key !== 'media')
-      .map((component) => component.key as SiteExportComponent);
+      .filter((component) => selected[component.key])
+      .map((component) => component.key);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -168,21 +161,9 @@ const ExportAllModal: React.FC<{
             <DialogHeader>
               <DialogTitle>Export data</DialogTitle>
               <DialogDescription>
-                {mode === 'async' ? (
-                  'Choose what to include in your export.'
-                ) : (
-                  <>
-                    Your export will be downloaded as a single zip file. Images, videos and files
-                    are not included.{' '}
-                    <Link
-                      className="whitespace-nowrap"
-                      href="https://docs.ghost.org/migration/ghost#images"
-                      external
-                    >
-                      Learn more
-                    </Link>
-                  </>
-                )}
+                {mode === 'async'
+                  ? 'Choose what to include in your export.'
+                  : 'Your export will be downloaded as a single zip file.'}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-1 py-1">

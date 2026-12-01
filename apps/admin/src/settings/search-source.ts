@@ -105,6 +105,11 @@ export function getSettingsSections(visibility: SettingsSectionVisibility): Sett
       title: 'Integrations',
       keywords: advancedSearchKeywords.integrations,
     },
+    {
+      navid: 'mail-transport',
+      title: 'Mail transport',
+      keywords: advancedSearchKeywords.mailTransport,
+    },
     { navid: 'migration', title: 'Import/Export', keywords: advancedSearchKeywords.migrationtools },
     {
       navid: 'code-injection',

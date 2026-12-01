@@ -14,6 +14,12 @@ declare module 'archiver' {
   export class Archiver extends Transform {
     append(source: Buffer | string | NodeJS.ReadableStream, data: EntryData): this;
     file(filepath: string, data: EntryData): this;
+    /** Adds a folder recursively; the filter returns `false` to skip an entry. */
+    directory(
+      dirpath: string,
+      destpath: string,
+      data?: (entry: EntryData) => EntryData | false,
+    ): this;
     finalize(): Promise<void>;
   }
 

@@ -30,6 +30,7 @@ export const searchKeywords = {
     'squarespace',
     'beehiiv',
   ],
+  mailTransport: ['advanced', 'mail', 'email', 'smtp', 'mail transport', 'transactional email'],
   codeInjection: ['advanced', 'code injection', 'head', 'footer'],
   labs: [
     'advanced',

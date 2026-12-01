@@ -24,6 +24,11 @@ export interface SiteExporterDeps {
   exportRoutesYaml(): Promise<string>;
   /** The redirects config serialized to yaml. */
   exportRedirectsYaml(): Promise<string>;
+  /**
+   * Uploaded content folders to include for the `media` component, e.g.
+   * `{dir: '/var/lib/ghost/content/images', name: 'images'}`. Missing folders are skipped.
+   */
+  listMediaDirs?(): Array<{ dir: string; name: string }>;
 }
 
 /**
@@ -121,6 +126,9 @@ export class SiteExporter {
         case 'routes':
           await this.#appendYamlFiles(archive);
           break;
+        case 'media':
+          this.#appendMediaDirs(archive);
+          break;
       }
     } catch (err) {
       logging.error(
@@ -192,6 +200,29 @@ export class SiteExporter {
           }),
         );
       }
+    }
+  }
+
+  /**
+   * Adds the uploaded content folders under `content/<name>/`, matching the layout of
+   * Ghost's content directory so they can be copied straight back. Resized image
+   * variants (`images/size/`) are left out: Ghost regenerates them on demand.
+   */
+  #appendMediaDirs(archive: Archiver): void {
+    const fs = require('fs') as typeof import('fs');
+
+    for (const { dir, name } of this.#deps.listMediaDirs?.() ?? []) {
+      if (!fs.existsSync(dir)) {
+        continue;
+      }
+
+      archive.directory(dir, `content/${name}`, (entry) => {
+        if (name === 'images' && /^size[\\/]/.test(entry.name)) {
+          return false;
+        }
+        // Images, video and audio are already compressed
+        return { ...entry, store: true };
+      });
     }
   }
 
