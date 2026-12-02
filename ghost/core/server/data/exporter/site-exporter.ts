@@ -30,7 +30,11 @@ export interface SiteExporterDeps {
    */
   listMediaDirs?(): Array<{ dir: string; name: string }>;
   /** All forms, plus a submissions CSV per form. */
-  exportForms?(): Promise<{ forms: unknown[]; csvFiles: Array<{ name: string; csv: string }> }>;
+  exportForms?(): Promise<{
+    forms: unknown[];
+    submissions?: unknown[];
+    csvFiles: Array<{ name: string; csv: string }>;
+  }>;
 }
 
 /**
@@ -131,7 +135,8 @@ export class SiteExporter {
         case 'forms': {
           const result = await this.#deps.exportForms?.();
           if (result) {
-            archive.append(JSON.stringify({ forms: result.forms }, null, 2), {
+            const formsJson = { forms: result.forms, form_submissions: result.submissions ?? [] };
+            archive.append(JSON.stringify(formsJson, null, 2), {
               name: 'forms/forms.json',
             });
             for (const file of result.csvFiles) {
@@ -232,6 +237,11 @@ export class SiteExporter {
 
       archive.directory(dir, `content/${name}`, (entry) => {
         if (name === 'images' && /^size[\\/]/.test(entry.name)) {
+          return false;
+        }
+        // Ghost's placeholder README in each content folder: not a user file, and the importer
+        // would read a .md file as a post to import
+        if (entry.name === 'README.md') {
           return false;
         }
         // Images, video and audio are already compressed

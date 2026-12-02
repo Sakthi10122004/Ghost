@@ -1,3 +1,4 @@
+const siteExportRestore = require('./site-export-restore');
 const _ = require('lodash');
 const fs = require('fs-extra');
 const path = require('path');
@@ -192,9 +193,17 @@ class ImportManager {
     const cleanupDirectory = await this.extractZip(file.path);
 
     try {
+      // Full site export ("All data"): set its members, themes, routes and forms aside so the
+      // content importer only sees export.json + content/; they are restored after the import.
+      const siteExtras = await siteExportRestore.splitSiteExport(cleanupDirectory);
+      const data = await this.readExtractedZip(cleanupDirectory, validateOnly);
+      if (siteExtras) {
+        await siteExportRestore.mergeFormsIntoImport(data, siteExtras);
+      }
       return {
-        data: await this.readExtractedZip(cleanupDirectory, validateOnly),
+        data,
         cleanupDirectory,
+        siteExtras,
       };
     } catch (err) {
       await this.cleanUp(cleanupDirectory);
@@ -379,6 +388,7 @@ class ImportManager {
 
     try {
       await fs.remove(cleanupDirectory);
+      await fs.remove(siteExportRestore.extrasDirFor(cleanupDirectory));
     } catch (err) {
       this.logging.error(
         new errors.InternalServerError({
@@ -603,6 +613,11 @@ class ImportManager {
       // Step 3: Actually do the import
       // @TODO: It would be cool to have some sort of dry run flag here
       importResult = await this.doImport(importData, importOptions);
+
+      // Step 3b: Restore the rest of a full site export (members, themes, routes, redirects)
+      if (loaded.siteExtras) {
+        await siteExportRestore.restoreSiteExtras(loaded.siteExtras, importOptions);
+      }
 
       // Step 4: Report on the import
       importResult = await this.generateReport(importResult);

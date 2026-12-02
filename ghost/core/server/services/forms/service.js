@@ -186,7 +186,10 @@ class FormsService {
       csvFiles.push({ name: `${name}.csv`, csv: await this.exportSubmissionsCSV(json.id) });
     }
 
-    return { forms: plain, csvFiles };
+    // Raw rows too, so a site export can be restored (Import → the "All data" zip)
+    const submissions = await models.FormSubmission.findAll({ order: 'created_at asc' });
+
+    return { forms: plain, submissions: submissions.toJSON(), csvFiles };
   }
 
   /**
