@@ -182,14 +182,15 @@ jobs:
             ${{ vars.DOCKERHUB_IMAGE }}:sha-${{ env.SHORT_SHA }}
           cache-from: type=gha
 
-      # Docker Hub "Overview" tab. The token needs Read, Write, Delete scope to edit the description.
+      # Docker Hub "Overview" tab. Docker Hub only lets a token with Read, Write, Delete scope edit the description
+      # (a Read & Write token pushes images fine but gets "Forbidden" here).
       - name: Prepare Docker Hub README
         env:
           IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
         run: sed "s#DOCKERHUB_IMAGE#${IMAGE}#g" docker/custom/README.md > "${RUNNER_TEMP}/dockerhub-readme.md"
 
       - name: Update Docker Hub description
-        uses: peter-evans/dockerhub-description@e98e4d1628a5f3be2be7c231e50981aee98723ae # v4.0.0
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         continue-on-error: true
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
