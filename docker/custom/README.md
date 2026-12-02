@@ -21,7 +21,7 @@ Source: [github.com/Sakthi10122004/Ghost](https://github.com/Sakthi10122004/Ghos
 |---|---|
 | `latest` | Newest build of `custom/main` |
 | `6.79.0` (Ghost version) | Newest build for that Ghost version |
-| `sha-xxxxxxx` | One exact build that never changes. **Use this in production** |
+| `6.79.0-12` (version-build) | One exact build that never changes. The build number only goes up. **Use this in production** |
 
 Platform: `linux/amd64`.
 
@@ -68,7 +68,7 @@ Use it anywhere the official `ghost:6` image works. Change only the image:
 ```yaml
 containers:
   - name: ghost
-    image: DOCKERHUB_IMAGE:sha-xxxxxxx
+    image: DOCKERHUB_IMAGE:6.79.0-12
     ports:
       - containerPort: 2368
     volumeMounts:
