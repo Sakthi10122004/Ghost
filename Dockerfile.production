@@ -235,7 +235,17 @@ ENV GHOST_CONTENT=/var/lib/ghost/content
 # Overrides paths.contentPath from the baked config.production.json
 ENV paths__contentPath=/var/lib/ghost/content
 
-RUN mkdir -p /var/lib/ghost/content && \
+# Hardening:
+#   - install the Debian security updates released since the node base image was built
+#   - drop npm/npx/corepack: Ghost never runs them, and they carry their own CVEs
+#   - drop gosu (a Go binary with its own CVEs); the entrypoint uses util-linux's setpriv
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/* && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /usr/local/bin/gosu && \
+    mkdir -p /var/lib/ghost/content && \
     chmod 1777 /var/lib/ghost/content
 
 COPY --chmod=755 docker/custom/docker-entrypoint.sh /usr/local/bin/custom-entrypoint.sh

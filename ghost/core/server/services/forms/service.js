@@ -155,6 +155,34 @@ function getCelebrationSvg() {
   );
 }
 
+/**
+ * A submitted value as stored: text, a number, yes/no, or a short list of those.
+ * Anything else (objects, nested arrays, huge lists) is dropped.
+ * @returns {string|number|boolean|Array<string|number>|undefined}
+ */
+function cleanSubmissionValue(val) {
+  if (typeof val === 'string') {
+    return val.slice(0, 5000);
+  }
+  if (typeof val === 'boolean') {
+    return val;
+  }
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? val : undefined;
+  }
+  if (Array.isArray(val)) {
+    return val
+      .filter(
+        (item) => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item)),
+      )
+      .slice(0, 50)
+      .map((item) => (typeof item === 'string' ? item.slice(0, 500) : item));
+  }
+  return undefined;
+}
+
+const MAX_SUBMISSION_BYTES = 64 * 1024;
+
 class FormsService {
   /**
    * All forms plus a submissions CSV per form, for the site export zip.
@@ -397,24 +425,32 @@ class FormsService {
     if (allowedKeys.size > 0) {
       for (const key of Object.keys(data)) {
         if (allowedKeys.has(key)) {
-          const val = data[key];
-          if (val !== undefined && val !== null) {
-            sanitizedData[key] = typeof val === 'string' ? val.slice(0, 5000) : val;
+          const val = cleanSubmissionValue(data[key]);
+          if (val !== undefined) {
+            sanitizedData[key] = val;
           }
         }
       }
     } else {
       for (const [key, val] of Object.entries(data)) {
-        if (key.length <= 64 && val !== undefined && val !== null) {
-          sanitizedData[key] = typeof val === 'string' ? val.slice(0, 5000) : val;
+        const cleaned = cleanSubmissionValue(val);
+        if (key.length <= 64 && cleaned !== undefined) {
+          sanitizedData[key] = cleaned;
         }
       }
+    }
+
+    const serialized = JSON.stringify(sanitizedData);
+    if (Buffer.byteLength(serialized) > MAX_SUBMISSION_BYTES) {
+      throw new errors.BadRequestError({
+        message: 'Submission payload exceeds maximum allowed size.',
+      });
     }
 
     const submission = await models.FormSubmission.add(
       {
         form_id: form.id,
-        data: JSON.stringify(sanitizedData),
+        data: serialized,
       },
       options,
     );

@@ -7,6 +7,8 @@ export interface ContentImportJobData {
   importTag?: string;
   returnImportedData?: boolean;
   importPersistUser?: boolean;
+  /** Full site export only: may also restore themes, routes, redirects and members */
+  restoreSiteExtras?: boolean;
 }
 
 export default class ContentImportJob extends Job {
@@ -17,6 +19,7 @@ export default class ContentImportJob extends Job {
   readonly importTag?: string;
   readonly returnImportedData?: boolean;
   readonly importPersistUser?: boolean;
+  readonly restoreSiteExtras?: boolean;
 
   constructor(data: ContentImportJobData) {
     super();
@@ -26,5 +29,6 @@ export default class ContentImportJob extends Job {
     this.importTag = data.importTag;
     this.returnImportedData = data.returnImportedData;
     this.importPersistUser = data.importPersistUser;
+    this.restoreSiteExtras = data.restoreSiteExtras;
   }
 }

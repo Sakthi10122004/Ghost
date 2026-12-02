@@ -36,7 +36,15 @@ function loadKey(): Buffer {
     } else {
       secret = crypto.randomBytes(32).toString('hex');
       fs.mkdirSync(path.dirname(keyPath), { recursive: true });
-      fs.writeFileSync(keyPath, secret + '\n', { mode: 0o600 });
+      try {
+        // 'wx': never overwrite a key another process created first
+        fs.writeFileSync(keyPath, secret + '\n', { mode: 0o600, flag: 'wx' });
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') {
+          throw err;
+        }
+        secret = fs.readFileSync(keyPath, 'utf8').trim();
+      }
       logging.info(`Generated settings encryption key at ${keyPath}`);
     }
   }

@@ -23,6 +23,7 @@ import {
   SettingGroupValueTitle,
 } from '@tryghost/shade/patterns';
 import { getSettingValues } from '@tryghost/admin-x-framework/api/settings';
+import { isOwnerUser } from '@tryghost/admin-x-framework/api/users';
 import { toast } from 'sonner';
 import { useGlobalData } from '@/settings/providers/global-data-context';
 import { useSendTestMail } from '@tryghost/admin-x-framework/api/mail';
@@ -52,7 +53,7 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
     updateSetting,
     handleEditingChange,
   } = useSettingGroup();
-  const { config } = useGlobalData();
+  const { config, currentUser } = useGlobalData();
 
   // Feature-detect: ensure all mail transport migration keys exist before rendering
   const hasAllMailSettings = REQUIRED_MAIL_KEYS.every((key) =>
@@ -104,7 +105,8 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
 
   const { mutateAsync: sendTestMail } = useSendTestMail();
 
-  if (!hasAllMailSettings) {
+  // Only the Owner can change where staff/member emails are sent (the server enforces this too)
+  if (!hasAllMailSettings || !isOwnerUser(currentUser)) {
     return null;
   }
 

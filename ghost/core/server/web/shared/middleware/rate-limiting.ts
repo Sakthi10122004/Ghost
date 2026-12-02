@@ -72,6 +72,7 @@ const rateLimiting = {
   otcVerificationEnumeration: use('otcVerificationEnumeration'),
   otcVerification: use('otcVerification'),
   webmentionsLimiter: use('webmentionsBlock'),
+  formSubmissionLimiter: use('formSubmissionBlock'),
   previewEmailLimiter: use('emailPreviewBlock'),
 };
 

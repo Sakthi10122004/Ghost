@@ -51,6 +51,10 @@ class FormsImporter extends BaseImporter {
     const existingMap = new Map((this.existingData || []).map((f) => [f.id, f]));
 
     _.each(this.dataToImport, (obj) => {
+      // Only well-formed ObjectIds are kept; anything else gets a fresh id
+      if (obj.id && !/^[a-f0-9]{24}$/.test(String(obj.id))) {
+        delete obj.id;
+      }
       const originalId = obj.id;
 
       if (originalId && !existingMap.has(originalId)) {

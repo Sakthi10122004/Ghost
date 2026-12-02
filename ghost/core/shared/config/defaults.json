@@ -191,6 +191,12 @@
       "lifetime": 43200,
       "freeRetries": 8
     },
+    "form_submission_block": {
+      "minWait": 60000,
+      "maxWait": 3600000,
+      "lifetime": 3600,
+      "freeRetries": 30
+    },
     "webmentions_block": {
       "minWait": 10,
       "maxWait": 100,

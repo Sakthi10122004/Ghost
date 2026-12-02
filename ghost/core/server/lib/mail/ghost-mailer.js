@@ -133,6 +133,8 @@ function getEffectiveMailConfig() {
           secure:
             settingsCache.get('mail_smtp_secure') === true ||
             settingsCache.get('mail_smtp_secure') === 'true',
+          // Port 587 is the submission port: refuse to send the password unless STARTTLS succeeds
+          requireTLS: (parseInt(settingsCache.get('mail_smtp_port'), 10) || 587) === 587,
           auth: {
             user: settingsCache.get('mail_smtp_user'),
             pass: settingsCache.get('mail_smtp_pass'),

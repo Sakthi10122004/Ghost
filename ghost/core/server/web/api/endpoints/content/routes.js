@@ -3,6 +3,7 @@ const cors = require('cors');
 const api = require('../../../../api').endpoints;
 const { http } = require('@tryghost/api-framework');
 const mw = require('./middleware');
+const shared = require('../../../shared');
 const config = require('../../../../../shared/config');
 
 /**
@@ -63,7 +64,18 @@ module.exports = function apiRoutes() {
     }
   });
   router.get('/forms/:id', http(api.formsPublic.read));
-  router.post('/forms/:id/submissions', http(api.formsPublic.addSubmission));
+  router.post(
+    '/forms/:id/submissions',
+    // A form submission is small: refuse anything over 64KB before it reaches the service
+    function limitFormSubmissionSize(req, res, next) {
+      if (Number(req.headers['content-length'] || 0) > 64 * 1024) {
+        return res.status(413).json({ errors: [{ message: 'Submission is too large.' }] });
+      }
+      next();
+    },
+    shared.middleware.rateLimiting.formSubmissionLimiter,
+    http(api.formsPublic.addSubmission),
+  );
 
   // ## Search index
   router.get('/search-index/posts', mw.authenticatePublic, http(api.searchIndexPublic.fetchPosts));

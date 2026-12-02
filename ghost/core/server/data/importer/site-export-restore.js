@@ -6,7 +6,7 @@
  *   export.json, content/images|media|files/   → the normal content import (unchanged)
  *   forms/forms.json                            → form submissions, merged into the content import
  *   members.csv                                 → members CSV import
- *   themes/*.zip                                → installed (not activated)
+ *   themes/*.zip                                → installed (the active theme is never replaced)
  *   routes.yaml, redirects.yaml                 → applied
  *   post-analytics.csv, forms/submissions/*.csv → reports only, ignored
  *
@@ -116,7 +116,9 @@ async function restoreSiteExtras(extrasDir, importOptions = {}) {
       const installed = [];
       for (const zipName of await fs.readdir(file('themes'))) {
         const name = path.basename(zipName, '.zip');
-        if (!zipName.endsWith('.zip') || BUNDLED_THEMES.includes(name)) {
+        const activeTheme = require('../../../shared/settings-cache').get('active_theme');
+        // Uploading over the active theme would switch the live site's code: skip it
+        if (!zipName.endsWith('.zip') || BUNDLED_THEMES.includes(name) || name === activeTheme) {
           continue;
         }
         await themeService.api.setFromZip({ path: file(`themes/${zipName}`), name: zipName });

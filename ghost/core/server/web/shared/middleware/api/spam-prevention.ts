@@ -27,6 +27,7 @@ const messages = {
     context: 'Too many verification code attempts.',
   },
   webmentionsBlock: 'Too many mention attempts',
+  formSubmissionBlock: 'Too many form submissions. Please try again later.',
   emailPreviewBlock: 'Only 10 test emails can be sent per hour',
   upgradeBlock: 'Too many update requests. Try again in a minute.',
   staffInviteBlock: 'Too many invitation requests. Try again in a minute.',
@@ -286,6 +287,12 @@ const globalReset = () =>
     },
   });
 
+// Public form submissions: per IP, about 30 an hour before backing off
+const formSubmissionBlock = () =>
+  limiter('formSubmissionBlock', 'form_submission_block', {
+    onBlocked: () => new errors.TooManyRequestsError({ message: messages.formSubmissionBlock }),
+  });
+
 const webmentionsBlock = () =>
   limiter('webmentionsBlock', 'webmentions_block', {
     onBlocked: () => new errors.TooManyRequestsError({ message: messages.webmentionsBlock }),
@@ -514,6 +521,7 @@ const spamPrevention = {
   privateBlog,
   contentApiKey,
   webmentionsBlock,
+  formSubmissionBlock,
   emailPreviewBlock,
   clearExpired,
   reset,

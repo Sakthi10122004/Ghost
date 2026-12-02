@@ -445,6 +445,7 @@ class ImportManager {
         importTag: importOptions.importTag,
         returnImportedData: importOptions.returnImportedData,
         importPersistUser: importOptions.importPersistUser,
+        restoreSiteExtras: importOptions.restoreSiteExtras,
       });
 
       try {
@@ -553,6 +554,7 @@ class ImportManager {
       importTag: job.importTag,
       returnImportedData: job.returnImportedData,
       importPersistUser: job.importPersistUser,
+      restoreSiteExtras: job.restoreSiteExtras,
     };
     const startedAt = Date.now();
     this.logging.info('[Background Job] site-content-import started');
@@ -615,7 +617,9 @@ class ImportManager {
       importResult = await this.doImport(importData, importOptions);
 
       // Step 3b: Restore the rest of a full site export (members, themes, routes, redirects)
-      if (loaded.siteExtras) {
+      // Only for a staff Owner/Administrator: the extras cover more than db.importContent
+      // (themes, routes, redirects, members), which import-only integrations must not reach
+      if (loaded.siteExtras && importOptions.restoreSiteExtras) {
         await siteExportRestore.restoreSiteExtras(loaded.siteExtras, importOptions);
       }
 

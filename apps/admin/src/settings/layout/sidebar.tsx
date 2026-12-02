@@ -1,3 +1,4 @@
+import { isOwnerUser } from '@tryghost/admin-x-framework/api/users';
 import GhostLogo from '@/settings/assets/images/orb-pink.png';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -325,7 +326,7 @@ const Sidebar: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollerRef = useRef<HTMLElement>(null);
   const { isAnyTextFieldFocused } = useFocusContext();
-  const { settings } = useGlobalData();
+  const { settings, currentUser } = useGlobalData();
   const [isPrivate] = getSettingValues(settings, ['is_private']) as [boolean];
   const visibility = useSettingsSectionVisibility();
   // With admin7Design, the navigation sits in the floating sidebar's glass
@@ -640,13 +641,15 @@ const Sidebar: React.FC = () => {
             title="Integrations"
             onClick={handleSectionClick}
           />
-          <NavItem
-            icon={<LucideIcon.Send />}
-            keywords={advancedSearchKeywords.mailTransport}
-            navid="mail-transport"
-            title="Mail transport"
-            onClick={handleSectionClick}
-          />
+          {isOwnerUser(currentUser) && (
+            <NavItem
+              icon={<LucideIcon.Send />}
+              keywords={advancedSearchKeywords.mailTransport}
+              navid="mail-transport"
+              title="Mail transport"
+              onClick={handleSectionClick}
+            />
+          )}
           <NavItem
             icon={<LucideIcon.Download />}
             keywords={advancedSearchKeywords.migrationtools}

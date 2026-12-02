@@ -117,18 +117,18 @@ const controller = {
         },
       },
     },
+    // Submissions are personal data: same access as members (Editors can build forms, not read them)
     permissions: {
       method: 'browse',
-      docName: 'forms',
+      docName: 'member',
     },
     query(frame) {
-      const filter = frame.options.filter
-        ? `(${frame.options.filter})+form_id:${frame.options.id}`
-        : `form_id:${frame.options.id}`;
-
+      const formId = frame.options.id;
+      // Scope with a transformer rather than string concatenation, so a crafted filter can't
+      // escape the form_id condition
       return models.FormSubmission.findPage({
         ...frame.options,
-        filter,
+        mongoTransformer: (query) => ({ $and: [query || {}, { form_id: formId }] }),
       });
     },
   },
@@ -151,9 +151,14 @@ const controller = {
     },
     permissions: {
       method: 'destroy',
-      docName: 'forms',
+      docName: 'member',
     },
     async query(frame) {
+      // destroy() only looks at id: check the submission really belongs to this form first
+      await models.FormSubmission.findOne(
+        { id: frame.options.submission_id, form_id: frame.options.id },
+        { require: true },
+      );
       const deleted = await models.FormSubmission.destroy({
         id: frame.options.submission_id,
         form_id: frame.options.id,
@@ -187,7 +192,7 @@ const controller = {
     },
     permissions: {
       method: 'browse',
-      docName: 'forms',
+      docName: 'member',
     },
     query(frame) {
       return forms.service.exportSubmissionsCSV(frame.options.id);

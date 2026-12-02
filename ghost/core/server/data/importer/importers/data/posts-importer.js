@@ -248,7 +248,8 @@ class PostsImporter extends BaseImporter {
       );
       if (remappedForms.length) {
         _.each(this.dataToImport, (post) => {
-          for (const { originalId, id } of remappedForms) {
+          for (const { originalId: rawOriginalId, id } of remappedForms) {
+            const originalId = _.escapeRegExp(String(rawOriginalId));
             const formAttrRegex = new RegExp(
               `(data-ghost-form=\\\\?["'])${originalId}(\\\\?["'])`,
               'g',

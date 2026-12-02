@@ -18,6 +18,7 @@ describe('ContentImportJob', function () {
       'fileName',
       'importPersistUser',
       'importTag',
+      'restoreSiteExtras',
       'returnImportedData',
       'uploadKey',
     ]);

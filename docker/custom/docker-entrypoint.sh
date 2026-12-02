@@ -16,8 +16,9 @@ esac
 # Started as a non-root user (k8s runAsUser: 1000, docker --user): skip this; use fsGroup for volume perms.
 if [ -n "$isGhost" ] && [ "$(id -u)" = '0' ]; then
 	mkdir -p "$GHOST_CONTENT"
-	find "$GHOST_CONTENT" \! -user ghost -exec chown -h ghost '{}' +
-	exec gosu ghost "$0" "$@"
+	# -xdev: stay on the volume; -h: change symlinks themselves, never what they point to
+	find "$GHOST_CONTENT" -xdev \! -user ghost -exec chown -h ghost:ghost '{}' +
+	exec setpriv --reuid=ghost --regid=ghost --init-groups --inh-caps=-all "$0" "$@"
 fi
 
 # Seed missing content folders and bundled themes (casper, source) into the volume. Never overwrites.

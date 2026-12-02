@@ -78,6 +78,7 @@ export const spam = knownKeys('spam', {
   checkout_session_global: limiter('Stripe checkout sessions per IP.'),
   checkout_session_email: limiter('Stripe checkout sessions per email.'),
   webmentions_block: limiter('Incoming webmentions per IP.'),
+  form_submission_block: limiter('Public form submissions per IP.'),
   upgrade_api_block: limiter('Requests to the upgrade routes per IP.'),
   upgrade_block: limiter('Upgrade requests per staff user.'),
   presence_block: limiter('Editor presence requests per staff user, counted in process memory.'),

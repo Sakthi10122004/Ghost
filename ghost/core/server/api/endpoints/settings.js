@@ -2,7 +2,53 @@ const _ = require('lodash');
 const fs = require('fs-extra');
 const models = require('../../models');
 const routeSettings = require('../../services/route-settings');
-const { BadRequestError } = require('@tryghost/errors');
+const { BadRequestError, NoPermissionError } = require('@tryghost/errors');
+const settingsCache = require('../../../shared/settings-cache');
+const { obfuscatedSetting } = require('../../services/settings/settings-utils');
+
+const MAIL_KEYS = [
+  'mail_transport',
+  'mail_smtp_host',
+  'mail_smtp_port',
+  'mail_smtp_user',
+  'mail_smtp_pass',
+  'mail_smtp_secure',
+];
+
+/**
+ * Mail transport settings decide where password resets, 2FA codes and invites are delivered,
+ * so only the site Owner may change them (not Administrators, not Admin API integrations).
+ * Changing the server or username also clears the saved password, so it can't be replayed
+ * against a different server.
+ */
+async function guardMailSettings(frame) {
+  const settings = frame.data.settings || [];
+  const changed = settings.filter(
+    (s) =>
+      MAIL_KEYS.includes(s.key) &&
+      !(s.key === 'mail_smtp_pass' && s.value === obfuscatedSetting) &&
+      String(s.value ?? '') !== String(settingsCache.get(s.key) ?? ''),
+  );
+  if (changed.length === 0) {
+    return;
+  }
+
+  const userId = frame.options.context && frame.options.context.user;
+  const owner = userId ? await models.User.getOwnerUser() : null;
+  if (!owner || owner.id !== userId) {
+    throw new NoPermissionError({
+      message: 'Only the site Owner can change the mail transport settings.',
+    });
+  }
+
+  const serverChanged = changed.some((s) =>
+    ['mail_smtp_host', 'mail_smtp_port', 'mail_smtp_user'].includes(s.key),
+  );
+  const passSent = changed.some((s) => s.key === 'mail_smtp_pass');
+  if (serverChanged && !passSent && settingsCache.get('mail_smtp_pass')) {
+    settings.push({ key: 'mail_smtp_pass', value: null });
+  }
+}
 const settingsService = require('../../services/settings/settings-service');
 const membersService = require('../../services/members');
 const stripeService = require('../../services/stripe');
@@ -176,6 +222,7 @@ const controller = {
       },
     },
     async query(frame) {
+      await guardMailSettings(frame);
       const result = await editSettings(frame);
 
       if (!_.isEmpty(result)) {

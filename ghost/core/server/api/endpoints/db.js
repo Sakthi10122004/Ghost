@@ -101,11 +101,23 @@ const controller = {
         email = (await models.User.getOwnerUser()).get('email');
       }
 
+      // A full site export can also restore themes, routes, redirects and members: only for
+      // a signed-in Owner or Administrator, not for API-key integrations with db access
+      let restoreSiteExtras = false;
+      const context = (frame.options && frame.options.context) || {};
+      const userId = context.user;
+      if (userId && !context.integration) {
+        const staff = await models.User.findOne({ id: userId }, { withRelated: ['roles'] });
+        const roles = staff ? staff.related('roles').map((role) => role.get('name')) : [];
+        restoreSiteExtras = roles.includes('Owner') || roles.includes('Administrator');
+      }
+
       return importer.getInstance().importFromFile(frame.file, {
         user: {
           email: email,
         },
         importTag,
+        restoreSiteExtras,
       });
     },
   },
