@@ -18,7 +18,7 @@ const { limitService: limits } = require('../../../core/server/services/limits')
 const { anyErrorId } = matchers;
 
 // Updated to reflect current total based on test output
-const CURRENT_SETTINGS_COUNT = 113;
+const CURRENT_SETTINGS_COUNT = 119;
 
 const settingsMatcher = {};
 
@@ -41,10 +41,10 @@ const matchSettingsArray = (length) => {
     settingsArray[38] = publicHashSettingMatcher;
   }
 
-  if (length > 74) {
+  if (length > 80) {
     // Added a setting that is alphabetically before 'labs'? then you need to increment this counter.
     // Item at index x is the lab settings, which changes as we add and remove features
-    settingsArray[74] = labsSettingMatcher;
+    settingsArray[80] = labsSettingMatcher;
   }
 
   return settingsArray;

@@ -23,8 +23,13 @@ describe('Exports API', function () {
     await agent.get('exports/download/?components=').expectStatus(422);
   });
 
-  it('Cannot request the media component', async function () {
-    await agent.get('exports/download/?components=media').expectStatus(422);
+  // Self-hosted fork: media (content/images, media, files) is zipped into the sync download
+  it('Can request the media component', async function () {
+    await agent.get('exports/download/?components=media').expectStatus(200);
+  });
+
+  it('Can request the forms component', async function () {
+    await agent.get('exports/download/?components=forms').expectStatus(200);
   });
 
   it('Cannot request an unknown component', async function () {

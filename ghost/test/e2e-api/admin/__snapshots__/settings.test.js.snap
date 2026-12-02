@@ -269,6 +269,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -1192,6 +1216,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -1666,6 +1714,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -2138,6 +2210,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -2659,6 +2755,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -3130,6 +3250,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -4154,6 +4298,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -4628,6 +4796,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -5100,6 +5292,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -5580,6 +5796,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -6051,6 +6291,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -6529,6 +6793,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -7397,6 +7685,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -7869,6 +8181,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -8345,6 +8681,30 @@ Object {
       "value": true,
     },
     Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
+    },
+    Object {
       "key": "mailgun_domain",
       "value": null,
     },
@@ -8818,6 +9178,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",
@@ -9392,6 +9776,30 @@ Object {
     Object {
       "key": "portal_account_gift_promotion",
       "value": true,
+    },
+    Object {
+      "key": "mail_transport",
+      "value": "smtp",
+    },
+    Object {
+      "key": "mail_smtp_host",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_port",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_user",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_pass",
+      "value": null,
+    },
+    Object {
+      "key": "mail_smtp_secure",
+      "value": false,
     },
     Object {
       "key": "mailgun_domain",

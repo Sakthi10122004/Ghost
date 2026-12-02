@@ -30,8 +30,8 @@ describe('getSettingsSections', () => {
   it('lists every sidebar section once', () => {
     const ids = navids(getSettingsSections(allVisible));
 
-    expect(ids).toHaveLength(30);
-    expect(new Set(ids).size).toBe(30);
+    expect(ids).toHaveLength(31);
+    expect(new Set(ids).size).toBe(31);
   });
 
   it.each([

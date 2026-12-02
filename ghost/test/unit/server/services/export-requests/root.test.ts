@@ -97,6 +97,7 @@ describe('Export requests root with its endpoint', function () {
           analytics: false,
           themes: false,
           routes: false,
+          forms: false,
           media: false,
         },
         requestedByUserId: 'owner-id',
