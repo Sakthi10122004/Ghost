@@ -4,6 +4,8 @@ export const SYNC_EXPORT_COMPONENTS = [
   'content',
   'themes',
   'routes',
+  // Forms (forms.json) and one submissions CSV per form
+  'forms',
   // Self-hosted: uploaded images, video/audio and files are zipped straight into the download
   'media',
 ] as const;

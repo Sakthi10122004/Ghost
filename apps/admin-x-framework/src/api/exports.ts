@@ -7,6 +7,7 @@ export type SiteExportComponent =
   | 'analytics'
   | 'themes'
   | 'routes'
+  | 'forms'
   | 'media';
 
 /**
@@ -31,6 +32,7 @@ export type ExportComponents = {
   analytics?: boolean;
   themes?: boolean;
   routes?: boolean;
+  forms?: boolean;
   media?: boolean;
 };
 

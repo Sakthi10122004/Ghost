@@ -124,7 +124,8 @@ const DangerZone: React.FC<{ keywords: string[] }> = ({ keywords }) => {
           <ListItemContent className="py-3 pr-6">
             <div>Delete all content</div>
             <div className="text-sm text-muted-foreground">
-              Permanently delete all posts and tags from the database.
+              Permanently delete all posts, pages, tags and forms (with their submissions) from the
+              database.
             </div>
           </ListItemContent>
           <ListItemActions>

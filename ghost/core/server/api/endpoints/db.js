@@ -168,6 +168,9 @@ const controller = {
             100,
           );
 
+          // Forms and their submissions are content too (posts embedding them are deleted above)
+          await require('../../services/forms').default.service.deleteAllForms(transacting);
+
           const allTags = await models.Tag.findAll(queryOpts);
 
           await promisePool(

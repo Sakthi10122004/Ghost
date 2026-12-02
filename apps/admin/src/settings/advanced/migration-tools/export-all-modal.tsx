@@ -16,7 +16,14 @@ import { useHandleError } from '@tryghost/admin-x-framework/hooks';
 
 export type ExportMode = 'sync' | 'async';
 
-type ExportComponentKey = 'content' | 'members' | 'analytics' | 'themes' | 'routes' | 'media';
+type ExportComponentKey =
+  | 'content'
+  | 'members'
+  | 'analytics'
+  | 'themes'
+  | 'routes'
+  | 'forms'
+  | 'media';
 
 type ExportComponent = {
   key: ExportComponentKey;
@@ -55,6 +62,12 @@ const EXPORT_COMPONENTS: ExportComponent[] = [
     key: 'routes',
     label: 'Redirects & routes',
     description: 'routes.yaml and redirects configuration',
+    defaultChecked: true,
+  },
+  {
+    key: 'forms',
+    label: 'Forms',
+    description: 'All forms, with their submissions as one CSV per form',
     defaultChecked: true,
   },
   {

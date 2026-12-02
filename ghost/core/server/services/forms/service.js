@@ -157,6 +157,48 @@ function getCelebrationSvg() {
 
 class FormsService {
   /**
+   * All forms plus a submissions CSV per form, for the site export zip.
+   * @returns {Promise<{forms: Object[], csvFiles: Array<{name: string, csv: string}>}>}
+   */
+  async exportAllForms() {
+    const forms = await models.Form.findAll({ order: 'created_at asc' });
+    const used = new Set();
+    const csvFiles = [];
+    const plain = [];
+
+    for (const form of forms.models) {
+      const json = form.toJSON();
+      plain.push(json);
+
+      // Readable, unique file name per form: "contact-us.csv", "contact-us-2.csv", ...
+      const base =
+        String(json.name || 'form')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60) || 'form';
+      let name = base;
+      for (let i = 2; used.has(name); i++) {
+        name = `${base}-${i}`;
+      }
+      used.add(name);
+
+      csvFiles.push({ name: `${name}.csv`, csv: await this.exportSubmissionsCSV(json.id) });
+    }
+
+    return { forms: plain, csvFiles };
+  }
+
+  /**
+   * Deletes every form and submission (Settings → Danger zone → Delete all content).
+   * @param {import('knex').Knex.Transaction} transacting
+   */
+  async deleteAllForms(transacting) {
+    await transacting('form_submissions').del();
+    await transacting('forms').del();
+  }
+
+  /**
    * Export all submissions for a given form as CSV
    * @param {string} formId
    * @returns {Promise<string>}

@@ -108,6 +108,7 @@ function createSiteExporter() {
     zipTheme: zipThemeToTempFile,
     exportRoutesYaml: () => routeSettings.api.download(),
     exportRedirectsYaml: async () => serializeToYaml(await customRedirects.api.getAll()),
+    exportForms: () => require('../../services/forms').default.service.exportAllForms(),
     listMediaDirs: () =>
       ['images', 'media', 'files'].map((name) => ({ dir: config.getContentPath(name), name })),
   });

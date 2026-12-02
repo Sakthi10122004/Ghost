@@ -29,6 +29,8 @@ export interface SiteExporterDeps {
    * `{dir: '/var/lib/ghost/content/images', name: 'images'}`. Missing folders are skipped.
    */
   listMediaDirs?(): Array<{ dir: string; name: string }>;
+  /** All forms, plus a submissions CSV per form. */
+  exportForms?(): Promise<{ forms: unknown[]; csvFiles: Array<{ name: string; csv: string }> }>;
 }
 
 /**
@@ -126,6 +128,18 @@ export class SiteExporter {
         case 'routes':
           await this.#appendYamlFiles(archive);
           break;
+        case 'forms': {
+          const result = await this.#deps.exportForms?.();
+          if (result) {
+            archive.append(JSON.stringify({ forms: result.forms }, null, 2), {
+              name: 'forms/forms.json',
+            });
+            for (const file of result.csvFiles) {
+              archive.append(file.csv, { name: `forms/submissions/${file.name}` });
+            }
+          }
+          break;
+        }
         case 'media':
           this.#appendMediaDirs(archive);
           break;
