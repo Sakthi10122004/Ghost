@@ -408,6 +408,8 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
   const [successMessage, setSuccessMessage] = useState(
     'Thank you! Your response has been recorded.',
   );
+  const [notifyEmails, setNotifyEmails] = useState('');
+  const [notifyError, setNotifyError] = useState('');
   const [previewMode, setPreviewMode] = useState<'form' | 'success'>('form');
 
   // Embed & Attach state
@@ -453,6 +455,8 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
       setCustomCss(parsed.custom_css || form.custom_css || '');
       setSuccessTitle(parsed.success_title || 'Your form was successfully submitted!');
       setSuccessMessage(parsed.success_message || 'Thank you! Your response has been recorded.');
+      setNotifyEmails((parsed.notify_emails || []).join(', '));
+      setNotifyError('');
     } else {
       setName('');
       setDescription('');
@@ -460,6 +464,8 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
       setCustomCss('');
       setSuccessTitle('Your form was successfully submitted!');
       setSuccessMessage('Thank you! Your response has been recorded.');
+      setNotifyEmails('');
+      setNotifyError('');
       // Default fields for a starter contact form
       setFields([
         {
@@ -571,6 +577,24 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
       return;
     }
 
+    const notifyList = Array.from(
+      new Set(
+        notifyEmails
+          .split(/[,\s]+/)
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    );
+    const badEmail = notifyList.find((e) => !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(e));
+    if (badEmail || notifyList.length > 5) {
+      setNotifyError(
+        badEmail ? `"${badEmail}" is not a valid email address.` : 'Add at most 5 email addresses.',
+      );
+      setActiveTab('fields');
+      return;
+    }
+    setNotifyError('');
+
     const schemaPayload: FormSchema = {
       fields: fields.map((f) => ({
         id: f.id,
@@ -584,6 +608,7 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
       custom_css: customCss.trim(),
       success_title: successTitle.trim() || undefined,
       success_message: successMessage.trim() || undefined,
+      notify_emails: notifyList.length ? notifyList : undefined,
     };
 
     const payload = {
@@ -890,6 +915,41 @@ export const FormBuilderModal: React.FC<FormBuilderModalProps> = ({ open, onOpen
                       onChange={(e) => setSuccessMessage(e.target.value)}
                     />
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* New submission email notifications */}
+              <Card className="border border-border-default">
+                <CardHeader className="pb-3">
+                  <Inline align="center" gap="xs">
+                    <LucideIcon.Bell className="size-4" />
+                    <CardTitle className="text-base">Email Notifications</CardTitle>
+                  </Inline>
+                  <Text size="xs" tone="secondary">
+                    Send an email to these addresses for every new submission. Uses the mail
+                    transport configured in Settings. Leave empty to turn off.
+                  </Text>
+                </CardHeader>
+                <CardContent className="space-y-1.5">
+                  <Label htmlFor="form-notify-emails">Notify emails</Label>
+                  <Input
+                    id="form-notify-emails"
+                    placeholder="you@example.com, team@example.com"
+                    value={notifyEmails}
+                    onChange={(e) => {
+                      setNotifyEmails(e.target.value);
+                      setNotifyError('');
+                    }}
+                  />
+                  {notifyError ? (
+                    <Text className="text-destructive" size="xs">
+                      {notifyError}
+                    </Text>
+                  ) : (
+                    <Text size="xs" tone="secondary">
+                      Separate addresses with commas. Up to 5.
+                    </Text>
+                  )}
                 </CardContent>
               </Card>
 

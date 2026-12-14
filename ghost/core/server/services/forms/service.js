@@ -3,6 +3,38 @@ const errors = require('@tryghost/errors');
 const tpl = require('@tryghost/tpl');
 /** Ghost models, injected by createFormsService() from the service root (index.ts). */
 let models;
+/** Optional notification deps: { mailer, urlUtils, settingsCache, logging } */
+let notifyDeps = {};
+
+const MAX_NOTIFY_EMAILS = 5;
+const EMAIL_RE = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
+
+/**
+ * Normalise a list of notification recipients: trimmed, valid, unique, at most 5.
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function cleanNotifyEmails(value) {
+  const list = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(/[,\s]+/)
+      : [];
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== 'string') {
+      continue;
+    }
+    const email = item.trim().toLowerCase();
+    if (email.length <= 254 && EMAIL_RE.test(email) && !out.includes(email)) {
+      out.push(email);
+    }
+    if (out.length >= MAX_NOTIFY_EMAILS) {
+      break;
+    }
+  }
+  return out;
+}
 
 const messages = {
   formNotFound: 'Form not found.',
@@ -455,7 +487,67 @@ class FormsService {
       options,
     );
 
+    // Fire and forget: a mail failure must never fail the visitor's submission.
+    this.notifySubmission(form, schema, fields, sanitizedData).catch((err) => {
+      if (notifyDeps.logging) {
+        notifyDeps.logging.error(err);
+      }
+    });
+
     return submission;
+  }
+
+  /**
+   * Email the form's notification recipients about a new submission.
+   * @param {Object} form
+   * @param {Object} schema
+   * @param {Array} fields
+   * @param {Object} data
+   */
+  async notifySubmission(form, schema, fields, data) {
+    const recipients = cleanNotifyEmails(schema && schema.notify_emails);
+    const { mailer, urlUtils, settingsCache } = notifyDeps;
+    if (!recipients.length || !mailer) {
+      return;
+    }
+
+    const formName = String(form.get('name') || 'Form');
+    const siteTitle = (settingsCache && settingsCache.get('title')) || 'Ghost';
+    const adminUrl = urlUtils ? urlUtils.urlFor('admin', true) : '';
+
+    const labelFor = (key) => {
+      const f = fields.find((x) => x.id === key || x.name === key);
+      return (f && (f.label || f.name)) || key;
+    };
+    const show = (val) => (Array.isArray(val) ? val.join(', ') : String(val));
+    const rows = Object.entries(data);
+
+    const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#15212a;max-width:600px">
+<h2 style="font-size:18px;margin:0 0 4px">New submission: ${escapeHtml(formName)}</h2>
+<p style="color:#7c8b9a;margin:0 0 16px">${escapeHtml(siteTitle)}</p>
+<table style="border-collapse:collapse;width:100%">${rows
+      .map(
+        ([k, v]) =>
+          `<tr><td style="padding:8px;border-bottom:1px solid #e5eff5;font-weight:600;vertical-align:top;width:35%">${escapeHtml(labelFor(k))}</td><td style="padding:8px;border-bottom:1px solid #e5eff5;white-space:pre-wrap">${escapeHtml(show(v))}</td></tr>`,
+      )
+      .join('')}</table>
+${adminUrl ? `<p style="margin-top:20px"><a href="${escapeHtml(adminUrl)}#/forms" style="color:#15212a">View all submissions in Ghost Admin</a></p>` : ''}
+</div>`;
+    const text = [`New submission: ${formName}`, '']
+      .concat(rows.map(([k, v]) => `${labelFor(k)}: ${show(v)}`))
+      .concat(adminUrl ? ['', `${adminUrl}#/forms`] : [])
+      .join('\n');
+
+    // Single-line subject: strip control characters to prevent header injection.
+    const subject = `New submission: ${formName}`.replace(/[\r\n\t]+/g, ' ').slice(0, 200);
+
+    await mailer.send({
+      to: recipients.join(', '),
+      subject,
+      html,
+      text,
+      forceTextContent: true,
+    });
   }
 
   async getPublicForm(data, options = {}) {
@@ -466,11 +558,24 @@ class FormsService {
       });
     }
 
+    // Never expose notification recipients through the public Content API.
+    let schema = form.get('schema');
+    if (typeof schema === 'string') {
+      try {
+        schema = JSON.parse(schema);
+      } catch (e) {
+        schema = { fields: [] };
+      }
+    }
+    if (schema && typeof schema === 'object') {
+      delete schema.notify_emails;
+    }
+
     return {
       id: form.get('id'),
       name: form.get('name'),
       description: form.get('description'),
-      schema: form.get('schema'),
+      schema: JSON.stringify(schema || { fields: [] }),
     };
   }
 
@@ -1388,12 +1493,18 @@ class FormsService {
 }
 
 /**
- * @param {{ models: any }} deps
+ * @param {{ models: any, mailer?: any, urlUtils?: any, settingsCache?: any, logging?: any }} deps
  * @returns {FormsService}
  */
 function createFormsService(deps) {
   models = deps.models;
+  notifyDeps = {
+    mailer: deps.mailer,
+    urlUtils: deps.urlUtils,
+    settingsCache: deps.settingsCache,
+    logging: deps.logging,
+  };
   return new FormsService();
 }
 
-module.exports = { createFormsService, FormsService };
+module.exports = { createFormsService, FormsService, cleanNotifyEmails };

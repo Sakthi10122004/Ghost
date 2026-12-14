@@ -31,6 +31,7 @@ export type FormSchema = {
   custom_css?: string;
   success_title?: string;
   success_message?: string;
+  notify_emails?: string[];
 };
 
 export type Form = {
