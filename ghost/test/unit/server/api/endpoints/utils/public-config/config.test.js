@@ -13,6 +13,7 @@ const allowedKeys = [
   'environment',
   'database',
   'mail',
+  'mailServer',
   'useGravatar',
   'labs',
   'clientExtensions',

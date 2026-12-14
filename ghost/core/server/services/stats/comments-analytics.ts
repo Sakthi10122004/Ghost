@@ -77,8 +77,10 @@ const timezoneSchema = z
 // MAX_RANGE_DAYS before date_to
 const rangeSchema = z
   .object({
-    date_from: z.iso.date().optional(),
-    date_to: z.iso.date(),
+    // abort: an impossible date (2026-11-31) must not reach the range checks below,
+    // which would throw a RangeError from Temporal instead of a ValidationError
+    date_from: z.iso.date({ abort: true }).optional(),
+    date_to: z.iso.date({ abort: true }),
     timezone: timezoneSchema,
   })
   .superRefine((options, context) => {
