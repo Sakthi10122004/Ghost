@@ -9,6 +9,7 @@
     "**/dist/**",
     "**/*.min.*",
     "**/*.hbs",
+    "**/helm/*/templates/**",
     "**/*.html",
     "**/test/**/fixtures/**",
     "**/__snapshots__/**",

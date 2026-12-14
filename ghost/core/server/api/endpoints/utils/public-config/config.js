@@ -49,12 +49,26 @@ const getTinybirdStatsPayload = (statsConfig, siteUuid) => {
   return statsPayload;
 };
 
+function getMailServerSummary() {
+  const mail = config.get('mail');
+  if (!isPlainObject(mail)) {
+    return { transport: 'direct', host: null };
+  }
+  const options = isPlainObject(mail.options) ? mail.options : {};
+  return {
+    transport: String(mail.transport || 'direct').toLowerCase(),
+    host: typeof options.host === 'string' ? options.host : options.service || null,
+  };
+}
+
 module.exports = function getConfigProperties() {
   const configProperties = {
     version: process.env.GHOST_BUILD_VERSION || ghostVersion.original,
     environment: config.get('env'),
     database: databaseInfo.getEngine(),
     mail: isPlainObject(config.get('mail')) ? config.get('mail').transport : '',
+    // Where mail goes when no transport is saved in Admin. Host only: never credentials.
+    mailServer: getMailServerSummary(),
     useGravatar: !config.isPrivacyDisabled('useGravatar'),
     labs: labs.getAll(),
     clientExtensions: config.get('clientExtensions') || {},

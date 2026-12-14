@@ -22,10 +22,12 @@ import {
   SettingGroupValueContent,
   SettingGroupValueTitle,
 } from '@tryghost/shade/patterns';
-import { getSettingValues } from '@tryghost/admin-x-framework/api/settings';
+import { getSettingValues, useEditSettings } from '@tryghost/admin-x-framework/api/settings';
 import { isOwnerUser } from '@tryghost/admin-x-framework/api/users';
 import { toast } from 'sonner';
 import { useGlobalData } from '@/settings/providers/global-data-context';
+import { useConfirmation } from '@/settings/providers/confirmation-context';
+import { useHandleError } from '@tryghost/admin-x-framework/hooks';
 import { useSendTestMail } from '@tryghost/admin-x-framework/api/mail';
 import { withErrorBoundary } from '@/settings/components/with-error-boundary';
 
@@ -37,6 +39,26 @@ const REQUIRED_MAIL_KEYS = [
   'mail_smtp_pass',
   'mail_smtp_secure',
 ];
+
+// Saving these values makes Ghost fall back to the server mail configuration
+const SERVER_CONFIG_SETTINGS = [
+  { key: 'mail_transport', value: 'smtp' },
+  { key: 'mail_smtp_host', value: null },
+  { key: 'mail_smtp_port', value: null },
+  { key: 'mail_smtp_user', value: null },
+  { key: 'mail_smtp_pass', value: null },
+  { key: 'mail_smtp_secure', value: false },
+];
+
+const formatTransportName = (transport: string) => {
+  if (transport === 'smtp') {
+    return 'SMTP';
+  }
+  if (transport === 'mailgun') {
+    return 'Mailgun';
+  }
+  return transport.charAt(0).toUpperCase() + transport.slice(1);
+};
 
 const TRANSPORT_OPTIONS = [
   { label: 'SMTP', value: 'smtp' },
@@ -104,6 +126,22 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
   const isSavedPassword = smtpPass === '••••••••';
 
   const { mutateAsync: sendTestMail } = useSendTestMail();
+  const { mutateAsync: editSettings } = useEditSettings();
+  const { confirm } = useConfirmation();
+  const handleError = useHandleError();
+
+  // Mirrors the server: Admin settings win when complete, otherwise the server config is used
+  const usingAdminTransport =
+    currentTransport === 'mailgun' ? isMailgunConfigured : Boolean(smtpHost);
+  // The test email always goes through the saved settings, so unsaved edits can't be tested
+  const hasUnsavedChanges = localSettings.some((setting) => setting.dirty);
+
+  const serverMail = config?.mailServer;
+  const serverSummary = serverMail
+    ? serverMail.transport === 'direct'
+      ? 'Direct (no mail server configured)'
+      : `${formatTransportName(serverMail.transport)}${serverMail.host ? ` (${serverMail.host})` : ''}`
+    : null;
 
   // Only the Owner can change where staff/member emails are sent (the server enforces this too)
   if (!hasAllMailSettings || !isOwnerUser(currentUser)) {
@@ -124,6 +162,29 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
     } finally {
       setIsTesting(false);
     }
+  };
+
+  const handleUseServerConfig = () => {
+    confirm({
+      title: 'Use the server mail configuration?',
+      prompt: (
+        <>
+          Ghost will stop using the transport saved here and send email with the server
+          configuration{serverSummary ? `: ${serverSummary}` : ''}. The saved SMTP password is
+          deleted.
+        </>
+      ),
+      okLabel: 'Use server configuration',
+      onOk: async (modal) => {
+        try {
+          await editSettings(SERVER_CONFIG_SETTINGS);
+          toast.success('Email is now sent with the server configuration.');
+        } catch (error) {
+          handleError(error);
+        }
+        modal?.remove();
+      },
+    });
   };
 
   const getStatusDisplay = () => {
@@ -159,18 +220,58 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
 
     return (
       <Inline align="center" gap="sm">
-        <LucideIcon.AlertTriangle className="size-4 text-amber-500" />
-        <span>SMTP not set up (using the server configuration file)</span>
+        <LucideIcon.Server className="size-4 text-muted-foreground" />
+        <span>Server configuration{serverSummary ? `: ${serverSummary}` : ''}</span>
       </Inline>
     );
   };
+
+  const testButton = (
+    <Button
+      disabled={isTesting || hasUnsavedChanges}
+      type="button"
+      variant="outline"
+      onClick={() => {
+        void handleSendTest();
+      }}
+    >
+      {isTesting ? (
+        <Inline align="center" gap="xs">
+          <LucideIcon.Loader2 className="size-4 animate-spin" />
+          Sending...
+        </Inline>
+      ) : (
+        <Inline align="center" gap="xs">
+          <LucideIcon.Send className="size-4" />
+          Send test email
+        </Inline>
+      )}
+    </Button>
+  );
 
   const values = (
     <SettingGroupContent>
       <SettingGroupValue>
         <SettingGroupValueTitle>Email transport</SettingGroupValueTitle>
-        <SettingGroupValueContent className="mt-1">{getStatusDisplay()}</SettingGroupValueContent>
+        <SettingGroupValueContent className="mt-1">
+          <Stack gap="xs">
+            {getStatusDisplay()}
+            <span className="text-sm text-muted-foreground" data-testid="mail-transport-source">
+              {usingAdminTransport
+                ? `Set here in Admin. Overrides the server configuration${serverSummary ? ` (${serverSummary})` : ''}.`
+                : 'Nothing is set here in Admin, so Ghost uses the server configuration (config file or environment).'}
+            </span>
+          </Stack>
+        </SettingGroupValueContent>
       </SettingGroupValue>
+      <Inline align="center" className="pt-2" gap="md">
+        {testButton}
+        {usingAdminTransport && (
+          <Button type="button" variant="ghost" onClick={handleUseServerConfig}>
+            Use server configuration
+          </Button>
+        )}
+      </Inline>
     </SettingGroupContent>
   );
 
@@ -317,30 +418,12 @@ const MailTransport: React.FC<{ keywords: string[] }> = ({ keywords }) => {
           ))}
 
         <Inline align="center" className="pt-2" gap="md">
-          <Button
-            disabled={
-              isTesting ||
-              (currentTransport === 'mailgun' && !isMailgunConfigured) ||
-              (currentTransport === 'smtp' && !smtpHost)
-            }
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void handleSendTest();
-            }}
-          >
-            {isTesting ? (
-              <Inline align="center" gap="xs">
-                <LucideIcon.Loader2 className="size-4 animate-spin" />
-                Sending...
-              </Inline>
-            ) : (
-              <Inline align="center" gap="xs">
-                <LucideIcon.Send className="size-4" />
-                Send test email
-              </Inline>
-            )}
-          </Button>
+          {testButton}
+          {hasUnsavedChanges && (
+            <span className="text-sm text-muted-foreground">
+              Save your changes first: the test uses the saved settings.
+            </span>
+          )}
         </Inline>
       </Stack>
     </SettingGroupContent>

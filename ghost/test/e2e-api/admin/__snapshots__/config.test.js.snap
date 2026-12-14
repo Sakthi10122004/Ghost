@@ -33,6 +33,10 @@ Object {
     },
     "labs": Any<Object>,
     "mail": "",
+    "mailServer": Object {
+      "host": null,
+      "transport": "direct",
+    },
     "mailgunIsConfigured": false,
     "security": Object {
       "allowWebhookInternalIPs": true,

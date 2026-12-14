@@ -5,6 +5,7 @@ const routeSettings = require('../../services/route-settings');
 const { BadRequestError, NoPermissionError } = require('@tryghost/errors');
 const settingsCache = require('../../../shared/settings-cache');
 const { obfuscatedSetting } = require('../../services/settings/settings-utils');
+const { syncMailSettings } = require('../../lib/mail/mail-settings-sync');
 
 const MAIL_KEYS = [
   'mail_transport',
@@ -110,7 +111,9 @@ const controller = {
     },
     options: ['group'],
     permissions: true,
-    query(frame) {
+    async query(frame) {
+      // Show the mail transport as saved, even if another Ghost process saved it
+      await syncMailSettings({ force: true });
       return settingsBREADService.browse(frame.options.context);
     },
   },
@@ -222,6 +225,8 @@ const controller = {
       },
     },
     async query(frame) {
+      // Compare against the saved mail settings, not this process's possibly stale copy
+      await syncMailSettings({ force: true });
       await guardMailSettings(frame);
       const result = await editSettings(frame);
 

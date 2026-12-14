@@ -1,0 +1,8 @@
+apiVersion: v2
+name: ghost-custom
+description: Ghost CMS (custom image with forms, Admin mail transport and full-site backup) with an optional bundled MySQL
+type: application
+version: 1.0.0
+appVersion: '6.79.0'
+keywords: [ghost, cms, blog, newsletter]
+home: https://hub.docker.com/r/sakthidocker2004/ghost-custom

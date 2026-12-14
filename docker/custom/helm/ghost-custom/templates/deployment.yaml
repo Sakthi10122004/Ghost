@@ -1,0 +1,166 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ghost.fullname" . }}
+  labels:
+    {{- include "ghost.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ghost
+spec:
+  # Always one pod: Ghost is not horizontally scalable (see values.yaml)
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "ghost.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ghost.selectorLabels" . | nindent 8 }}
+      annotations:
+        # Restart Ghost when its config or secrets change: it reads them only at startup
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        # Ghost exits if the database is unreachable at boot; wait instead of crash-looping
+        - name: wait-for-database
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: DB_HOST
+              value: {{ include "ghost.db.host" . | quote }}
+            - name: DB_PORT
+              value: {{ include "ghost.db.port" . | quote }}
+          command:
+            - node
+            - -e
+            - |
+              const net = require('net');
+              const host = process.env.DB_HOST;
+              const port = Number(process.env.DB_PORT);
+              (function attempt() {
+                const socket = net.connect(port, host, () => { socket.end(); process.exit(0); });
+                socket.on('error', () => {
+                  console.log(`Waiting for the database at ${host}:${port}`);
+                  setTimeout(attempt, 3000);
+                });
+              })();
+      containers:
+        - name: ghost
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 2368
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: url
+              value: {{ required "url is required" .Values.url | quote }}
+            {{- with .Values.adminUrl }}
+            - name: admin__url
+              value: {{ . | quote }}
+            {{- end }}
+            - name: logging__transports
+              value: '["stdout"]'
+            - name: security__staffDeviceVerification
+              value: {{ .Values.staffDeviceVerification | quote }}
+            - name: secrets__encryptionKey
+              valueFrom:
+                secretKeyRef: {name: {{ include "ghost.secretName" . }}, key: encryption-key}
+            # Database
+            - name: database__client
+              value: mysql
+            - name: database__connection__host
+              value: {{ include "ghost.db.host" . | quote }}
+            - name: database__connection__port
+              value: {{ include "ghost.db.port" . | quote }}
+            - name: database__connection__user
+              value: {{ include "ghost.db.user" . | quote }}
+            - name: database__connection__database
+              value: {{ include "ghost.db.name" . | quote }}
+            - name: database__connection__password
+              valueFrom:
+                secretKeyRef: {name: {{ include "ghost.db.passwordSecret" . }}, key: {{ include "ghost.db.passwordKey" . }}}
+            # Server mail configuration: the fallback when no transport is saved in Admin
+            {{- if and (eq .Values.mail.transport "smtp") .Values.mail.smtp.host }}
+            - name: mail__transport
+              value: SMTP
+            - name: mail__options__host
+              value: {{ .Values.mail.smtp.host | quote }}
+            - name: mail__options__port
+              value: {{ .Values.mail.smtp.port | quote }}
+            - name: mail__options__secure
+              value: {{ .Values.mail.smtp.secure | quote }}
+            - name: mail__options__auth__user
+              valueFrom:
+                secretKeyRef: {name: {{ include "ghost.mail.secret" . }}, key: {{ include "ghost.mail.userKey" . }}}
+            - name: mail__options__auth__pass
+              valueFrom:
+                secretKeyRef: {name: {{ include "ghost.mail.secret" . }}, key: {{ include "ghost.mail.passwordKey" . }}}
+            {{- else if eq .Values.mail.transport "direct" }}
+            - name: mail__transport
+              value: Direct
+            {{- end }}
+            {{- with .Values.mail.from }}
+            - name: mail__from
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              {{- include "ghost.probeRequest" . | nindent 14 }}
+            periodSeconds: 5
+            # Up to 10 minutes for database migrations on first start and after upgrades
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              {{- include "ghost.probeRequest" . | nindent 14 }}
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              {{- include "ghost.probeRequest" . | nindent 14 }}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: content
+              mountPath: /var/lib/ghost/content
+      volumes:
+        - name: content
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-content" (include "ghost.fullname" .)) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

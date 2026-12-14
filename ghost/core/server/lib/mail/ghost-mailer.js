@@ -19,6 +19,7 @@ const messages = {
   sendTimedOut: 'Timed out waiting for the mail server',
 };
 const { formatAddressForDelivery } = require('./format-address-for-delivery');
+const { syncMailSettings } = require('./mail-settings-sync');
 const DEFAULT_TAGS = ['ghost-email', 'transactional-email'];
 const MAX_MAILGUN_TAGS = 10;
 // nodemailer's default (2 minutes) outlasts typical reverse proxy timeouts
@@ -240,6 +241,8 @@ module.exports = class GhostMailer {
       });
     }
 
+    // Pick up a mail transport change saved by another Ghost process sharing this database
+    await syncMailSettings();
     const { transport, state } = this.refreshTransport();
 
     const messageToSend = createMessage(message);

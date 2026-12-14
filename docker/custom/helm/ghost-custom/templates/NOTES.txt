@@ -1,0 +1,18 @@
+Ghost is starting (first start runs database migrations, allow a few minutes):
+
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+Site:  {{ .Values.url }}
+Admin: {{ .Values.adminUrl | default .Values.url }}/ghost/
+{{- if eq .Values.service.type "ClusterIP" }}{{ if not .Values.ingress.enabled }}
+
+No Ingress is enabled. To reach Ghost locally:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "ghost.fullname" . }} 2368:{{ .Values.service.port }}
+{{- end }}{{ end }}
+
+Email
+  Server configuration (fallback): {{ if and (eq .Values.mail.transport "smtp") .Values.mail.smtp.host }}SMTP {{ .Values.mail.smtp.host }}:{{ .Values.mail.smtp.port }}{{ else }}{{ .Values.mail.transport }} (no SMTP host set){{ end }}
+  The Site Owner can override it in Admin → Settings → Advanced → Email transport.
+  That page shows which one is active, and "Use server configuration" switches back.
+
+Ghost always runs as ONE pod. Do not attach a HorizontalPodAutoscaler to it.

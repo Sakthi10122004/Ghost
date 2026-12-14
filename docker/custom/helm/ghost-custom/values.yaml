@@ -1,0 +1,132 @@
+# Ghost runs as exactly ONE pod. Ghost keeps settings, sessions caches and scheduled jobs in
+# process memory, so it is not horizontally scalable: there is deliberately no replicaCount,
+# and no HorizontalPodAutoscaler must target this Deployment. Upgrades use the Recreate strategy
+# so two pods never share the content volume.
+
+image:
+  repository: sakthidocker2004/ghost-custom
+  # Defaults to the chart's appVersion
+  tag: ''
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Public URL of the site, exactly as visitors reach it (https:// in production)
+url: http://localhost:2368
+# Optional separate Admin URL
+adminUrl: ''
+
+# Key that encrypts secrets Ghost stores in the database (the SMTP password saved in Admin).
+# Leave empty to generate one on first install; it is kept across upgrades. Losing it means the
+# password saved in Admin has to be entered again.
+encryptionKey: ''
+
+# Email 2FA for staff sign-ins. Needs working mail before the first sign-in.
+staffDeviceVerification: true
+
+# ---------------------------------------------------------------------------------------------
+# Server mail configuration
+#
+# This is the FALLBACK mail transport. The Site Owner can override it in
+# Admin → Settings → Advanced → Email transport. The Admin page always shows which one is
+# active, and "Use server configuration" switches back to this one.
+# ---------------------------------------------------------------------------------------------
+mail:
+  # smtp | direct (direct only works where outbound port 25 is open, i.e. almost never)
+  transport: smtp
+  from: '' # e.g. "My Site <noreply@example.com>"
+  smtp:
+    host: ''
+    port: 587
+    secure: false # true for port 465 (implicit TLS); 587 uses STARTTLS
+    user: ''
+    password: ''
+  # Use an existing Secret for the SMTP credentials instead of user/password above
+  existingSecret: ''
+  existingSecretUserKey: smtp-user
+  existingSecretPasswordKey: smtp-password
+
+# ---------------------------------------------------------------------------------------------
+# Database (MySQL 8 only)
+# ---------------------------------------------------------------------------------------------
+mysql:
+  # Run a MySQL StatefulSet with this release. Set false to use externalDatabase.
+  enabled: true
+  image:
+    repository: mysql
+    tag: '8.0'
+    pullPolicy: IfNotPresent
+  database: ghost
+  # Root password; generated and kept across upgrades when empty
+  rootPassword: ''
+  persistence:
+    size: 10Gi
+    storageClass: ''
+  resources: {}
+  # e.g. {appArmorProfile: {type: Unconfined}} on Ubuntu k3s hosts where AppArmor stalls MySQL
+  podSecurityContext: {}
+
+externalDatabase:
+  host: ''
+  port: 3306
+  user: ghost
+  database: ghost
+  password: ''
+  existingSecret: ''
+  existingSecretPasswordKey: db-password
+
+# ---------------------------------------------------------------------------------------------
+# Ghost pod
+# ---------------------------------------------------------------------------------------------
+persistence:
+  # Images, themes, files and media at /var/lib/ghost/content
+  enabled: true
+  size: 10Gi
+  storageClass: ''
+  existingClaim: ''
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+# Extra environment variables, e.g. any Ghost config as name__path variables
+extraEnv: []
+#  - name: bulkEmail__mailgun__apiKey
+#    valueFrom: {secretKeyRef: {name: mailgun, key: api-key}}
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+service:
+  type: ClusterIP
+  port: 2368
+  nodePort: null
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  # Ghost uploads (images, form files, backup imports) need large bodies, e.g. for ingress-nginx:
+  #   nginx.ingress.kubernetes.io/proxy-body-size: 100m
+  host: ''
+  tls:
+    enabled: false
+    secretName: ''

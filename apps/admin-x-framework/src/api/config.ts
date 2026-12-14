@@ -21,6 +21,12 @@ export type Config = {
   labs: Record<string, boolean>;
   stripeDirect: boolean;
   mail: string;
+  // Mail transport from the server config (env / config file), used when none is saved in Admin.
+  // Missing on servers without the Admin mail transport feature.
+  mailServer?: {
+    transport: string;
+    host: string | null;
+  };
   stats?: JSONObject & {
     endpoint?: string;
     id?: string;

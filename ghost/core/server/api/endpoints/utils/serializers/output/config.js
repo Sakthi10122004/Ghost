@@ -10,6 +10,7 @@ module.exports = {
       'environment',
       'database',
       'mail',
+      'mailServer',
       'useGravatar',
       'labs',
       'clientExtensions',
