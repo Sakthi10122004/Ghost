@@ -1,0 +1,62 @@
+name: Promote Custom Docker Image
+
+# Releases one tested build: points `latest` and `<ghost version>` at an existing
+# `<ghost version>-<build number>` tag pushed by "Custom Docker Image". Nothing is rebuilt,
+# so production gets exactly the image that passed the tests, smoke test and scan.
+#
+# Roll back by promoting an older build tag.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_tag:
+        description: 'Build tag to release, e.g. 6.79.0-12 (see the "Custom Docker Image" run summary)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-docker-promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote ${{ inputs.build_tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the build tag
+        env:
+          BUILD_TAG: ${{ inputs.build_tag }}
+        run: |
+          if ! [[ "$BUILD_TAG" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-[0-9]+$ ]]; then
+            echo "::error::Build tag must look like 6.79.0-12, got '$BUILD_TAG'"
+            exit 1
+          fi
+          echo "GHOST_VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Retag
+        env:
+          IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+          BUILD_TAG: ${{ inputs.build_tag }}
+        run: |
+          set -euo pipefail
+          # Fails if the build tag was never pushed
+          docker buildx imagetools inspect "${IMAGE}:${BUILD_TAG}" > /dev/null
+          docker buildx imagetools create \
+            --tag "${IMAGE}:latest" \
+            --tag "${IMAGE}:${GHOST_VERSION}" \
+            "${IMAGE}:${BUILD_TAG}"
+          {
+            echo "### Released \`${IMAGE}:${BUILD_TAG}\`"
+            echo "\`latest\` and \`${GHOST_VERSION}\` now point to it."
+          } >> "$GITHUB_STEP_SUMMARY"

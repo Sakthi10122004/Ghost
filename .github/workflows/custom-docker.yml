@@ -1,11 +1,15 @@
 name: Custom Docker Image
 
-# Builds this fork's Ghost (Dockerfile.production, `selfhost` target) and pushes it
-# to Docker Hub on every push to `custom/main`. Nothing is pushed unless the image
-# boots and serves the site and Admin in a smoke test.
+# Builds this fork's Ghost (Dockerfile.production, `custom` target) and pushes it
+# to Docker Hub on every push to `custom/main`. Nothing is pushed unless:
+#   - the unit tests and the API tests for the custom features pass (job `test`)
+#   - the image boots and serves the site and Admin (smoke test)
+#   - the image has no CRITICAL vulnerability with a fix available (Trivy)
 #
-# Tags pushed:  latest · <ghost version>, e.g. 6.79.0 · <ghost version>-<build number>, e.g. 6.79.0-12
+# Tags pushed:  edge · <ghost version>-<build number>, e.g. 6.79.0-12
 #               (the build number is this workflow's run number, so it only ever goes up)
+# `latest` and `<ghost version>` move only when a build is promoted on purpose:
+# Actions → "Promote Custom Docker Image" → enter the build tag.
 #
 # Setup (repo → Settings → Secrets and variables → Actions):
 #   secret   DOCKERHUB_USERNAME  your Docker Hub username
@@ -31,6 +35,58 @@ env:
   NX_NATIVE_COMMAND_RUNNER: 'false'
 
 jobs:
+  test:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mysql:
+        image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_DATABASE: ghost_testing
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=2s
+          --health-timeout=5s
+          --health-retries=60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read Node version
+        run: echo "NODE_VERSION=$(cat .nvmrc)" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Unit tests
+        working-directory: ghost
+        # A few upstream tests are timing-sensitive on loaded runners; retry a failed test
+        # instead of failing the release (Ghost's own CI retries its unit run the same way)
+        run: pnpm exec vitest run --retry=2
+
+      - name: API tests for the custom features (MySQL)
+        working-directory: ghost
+        env:
+          database__connection__host: 127.0.0.1
+          database__connection__port: ${{ job.services.mysql.ports['3306'] }}
+          database__connection__password: root
+        # Forms, Admin mail transport, settings/config and the full-site export.
+        # Add the test file of every new custom feature here.
+        run: >-
+          pnpm exec vitest run -c vitest.config.db.ts
+          test/e2e-api/admin/forms.test.js
+          test/e2e-api/admin/mail-transport.test.js
+          test/e2e-api/admin/settings.test.js
+          test/e2e-api/admin/config.test.js
+          test/integration/exporter/exporter.test.js
+
   build_admin:
     name: Build Admin
     runs-on: ubuntu-latest
@@ -62,7 +118,7 @@ jobs:
 
   build:
     name: Build, test and push image
-    needs: [build_admin]
+    needs: [build_admin, test]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -162,6 +218,25 @@ jobs:
         if: failure()
         run: docker logs ghost || true
 
+      # Blocks the push on a CRITICAL vulnerability that has a fixed version; HIGH ones are
+      # listed in the run summary so they get fixed without blocking every build.
+      - name: Vulnerability scan (Trivy)
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          set -euo pipefail
+          trivy() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              "$TRIVY_IMAGE" image --quiet --scanners vuln --ignore-unfixed "$@" ghost-custom:smoke
+          }
+          {
+            echo "### Vulnerabilities with a fix available (HIGH, CRITICAL)"
+            echo '```'
+            trivy --severity HIGH,CRITICAL --format table
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          trivy --severity CRITICAL --exit-code 1 --format table
+
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -178,8 +253,7 @@ jobs:
             GHOST_BUILD_VERSION=${{ env.GHOST_BUILD_VERSION }}
           push: true
           tags: |
-            ${{ vars.DOCKERHUB_IMAGE }}:latest
-            ${{ vars.DOCKERHUB_IMAGE }}:${{ env.GHOST_VERSION }}
+            ${{ vars.DOCKERHUB_IMAGE }}:edge
             ${{ vars.DOCKERHUB_IMAGE }}:${{ env.BUILD_TAG }}
           # Which commit a tag was built from: docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}'
           labels: |
@@ -187,6 +261,16 @@ jobs:
             org.opencontainers.image.version=${{ env.BUILD_TAG }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
+
+      - name: Release summary
+        env:
+          IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+        run: |
+          {
+            echo "### Pushed \`${IMAGE}:${BUILD_TAG}\` (also \`edge\`)"
+            echo "To release it, run **Promote Custom Docker Image** with build tag \`${BUILD_TAG}\`:"
+            echo "\`latest\` and \`${GHOST_VERSION}\` then point to this build."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Docker Hub "Overview" tab. Docker Hub only lets a token with Read, Write, Delete scope edit the description
       # (a Read & Write token pushes images fine but gets "Forbidden" here).

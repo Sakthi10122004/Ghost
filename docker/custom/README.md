@@ -8,20 +8,23 @@ Source: [github.com/Sakthi10122004/Ghost](https://github.com/Sakthi10122004/Ghos
 
 ## What's added on top of Ghost
 
-| Feature | Where in Admin |
-|---|---|
-| **Forms**: build forms, embed them on the site, collect submissions, export them as CSV | Sidebar → **Forms** |
-| **Mail transport**: set SMTP or Mailgun for transactional email (invites, password resets, member sign-in) from Admin, without a restart. Includes a "Send test email" button | Settings → Advanced → **Mail transport** |
-| **Encrypted SMTP password**: stored AES-256-GCM encrypted in the database, never shown back in Admin and never included in exports | — |
-| **Full site export**: the export zip can include uploaded images, media and files, not just content | Settings → Advanced → Import/Export → **All data** |
+| Feature                                                                                                                                                                       | Where in Admin                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Forms**: build forms, embed them on the site, collect submissions, export them as CSV                                                                                       | Sidebar → **Forms**                                |
+| **Mail transport**: set SMTP or Mailgun for transactional email (invites, password resets, member sign-in) from Admin, without a restart. Includes a "Send test email" button | Settings → Advanced → **Mail transport**           |
+| **Encrypted SMTP password**: stored AES-256-GCM encrypted in the database, never shown back in Admin and never included in exports                                            | —                                                  |
+| **Full site export**: the export zip can include uploaded images, media and files, not just content                                                                           | Settings → Advanced → Import/Export → **All data** |
 
 ## Tags
 
-| Tag | Meaning |
-|---|---|
-| `latest` | Newest build of `custom/main` |
-| `6.79.0` (Ghost version) | Newest build for that Ghost version |
-| `6.79.0-12` (version-build) | One exact build that never changes. The build number only goes up. **Use this in production** |
+| Tag                         | Meaning                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `latest`                    | Newest **released** build: one that was promoted on purpose after its tests, smoke test and vulnerability scan passed |
+| `6.79.0` (Ghost version)    | Newest released build for that Ghost version                                                                          |
+| `6.79.0-12` (version-build) | One exact build that never changes. The build number only goes up. **Use this in production**                         |
+| `edge`                      | Newest build of `custom/main`, not yet released. For testing only                                                     |
+
+Every build passes the unit and API tests, a boot test and a vulnerability scan (no critical issue with a fix available) before it is pushed.
 
 Platform: `linux/amd64`.
 
@@ -97,8 +100,8 @@ If you switch back to the official image later, the extra tables and settings st
 All standard Ghost settings work as environment variables (`database__connection__host`, `url`,
 `mail__transport`, …). See [Ghost's config docs](https://docs.ghost.org/config/). Extra settings:
 
-| Variable | Purpose |
-|---|---|
+| Variable                 | Purpose                                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `secrets__encryptionKey` | Encrypts the SMTP password in the database. If it isn't set, a key is generated in `content/data/.settings-encryption-key`. If the key is lost, re-enter the SMTP password in Admin |
 
 **Mail:** the SMTP settings in Admin take priority. If no SMTP host is set there, Ghost uses
