@@ -66,10 +66,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Unit tests
-        working-directory: ghost
+        # Through nx, not vitest directly: the ghost:test:unit target first builds what the
+        # tests load (card assets, workspace packages), which a fresh checkout doesn't have.
         # A few upstream tests are timing-sensitive on loaded runners; retry a failed test
-        # instead of failing the release (Ghost's own CI retries its unit run the same way)
-        run: pnpm exec vitest run --retry=2
+        # instead of failing the release (Ghost's own CI retries its unit run the same way).
+        run: pnpm nx run ghost:test:unit -- --retry=2
 
       - name: API tests for the custom features (MySQL)
         working-directory: ghost
@@ -77,7 +78,8 @@ jobs:
           database__connection__host: 127.0.0.1
           database__connection__port: ${{ job.services.mysql.ports['3306'] }}
           database__connection__password: root
-        # Forms, Admin mail transport, settings/config and the full-site export.
+        # Forms, Admin mail transport, settings/config and the full-site export. Runs after
+        # the unit tests, whose nx target has already built the assets these need.
         # Add the test file of every new custom feature here.
         run: >-
           pnpm exec vitest run -c vitest.config.db.ts
